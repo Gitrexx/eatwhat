@@ -43,8 +43,10 @@ js/db.js          所有 Firestore 读写和实时监听
 js/state.js       全局 state 对象和查找函数（placeById、foodById…）
 js/render.js      把 state 画成 HTML，只读 state，不写数据库
 js/map.js         Leaflet 地图和标记（L 是 index.html 里加载的全局变量）
+js/layout.js      两种查看方式（列表 / 地图）切换，和地图模式的底部弹窗
 js/dialog.js      添加 / 编辑食物弹窗和表单校验
-js/utils.js       小工具：$、esc、日期、价格格式、fullName、toast
+js/utils.js       小工具：$、esc、日期、价格格式、toast
+js/icons.js       线条 SVG 图标（icon.xxx()），界面里不用 emoji 当图标
 firestore.rules   安全规则，要手动贴到 Firebase 控制台发布
 README.md         项目介绍（给人看的，不写怎么搭建）
 docs/GUIDE.md     开发与部署指南
@@ -64,7 +66,7 @@ docs/GUIDE.md     开发与部署指南
 
 - 给 `foods` 或 `decisions` 加/改字段时，**必须同步改 `firestore.rules`** 里对应的 `hasOnly` / `hasAll` 和类型校验，否则写入会被拒绝（`permission-denied`）。然后提醒用户把新规则贴到控制台发布
 - 新加的字段如果旧文档里没有，只放进 `hasOnly`，不要放进 `hasAll`，并且在规则里写成"不存在或者合法"，否则旧数据无法更新（参考 `decisions.shopName`）
-- 食物：`shop` = 店名，`name` = 食物名；显示时用 `fullName(shop, name)`
+- 食物：`shop` = 店名，`name` = 食物名；卡片上食物名是标题，店名在下面一行
 - 地点坐标是 Firestore **geopoint** 字段 `geo`，`db.js` 读取时展开成 `lat` / `lng`
 - 食物不能硬删除，只能 `active: false` 下架，保证历史记录里的 `foodId` 永远有效
 - `decisions` 的文档 ID 是 `YYYY-MM-DD_uid`，存的是选择时的快照（名字、价格），菜单改了不影响历史

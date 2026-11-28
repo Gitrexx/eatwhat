@@ -14,14 +14,17 @@ export const shiftDate = (s, n) => new Date(ymdToUTC(s) + n * 86400000).toISOStr
 export const daysBetween = (a, b) => Math.round((ymdToUTC(b) - ymdToUTC(a)) / 86400000);
 
 export const fmtPrice = (p) => (typeof p === "number" ? `S$${Number.isInteger(p) ? p : p.toFixed(2)}` : "");
-// "店名 · 食物"；老数据没有店名时只显示食物
-export const fullName = (shop, food) => (shop ? `${shop} · ${food}` : food);
 
 let toastTimer;
 export function toast(msg) {
   const t = $("#toast");
   t.textContent = msg;
   t.hidden = false;
+  // 用 popover 把 toast 放进 top layer，这样底部弹窗 / 编辑弹窗开着时也能看到（先关再开，叠到最上面）
+  if (t.showPopover) {
+    if (t.matches(":popover-open")) t.hidePopover();
+    t.showPopover();
+  }
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, 2500);
+  toastTimer = setTimeout(() => { if (t.hidePopover) t.hidePopover(); else t.hidden = true; }, 2500);
 }

@@ -8,7 +8,7 @@ export const state = {
   foods: [],
   decisions: [],          // 最近 HISTORY_DAYS 天，两个人的
   selectedPlaceId: null,
-  pendingFoodId: null,    // 点了但还没确认
+  viewMode: "tabs",       // "tabs" | "map"，见 layout.js
   showInactive: false,
   editingFoodId: null,
 };
@@ -17,7 +17,7 @@ export const state = {
 export function resetState(user) {
   Object.assign(state, {
     user, places: [], foods: [], decisions: [],
-    selectedPlaceId: null, pendingFoodId: null,
+    selectedPlaceId: null,
   });
 }
 

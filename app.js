@@ -2,11 +2,12 @@
 // 具体逻辑都在 js/ 下面，这里只负责"什么时候调用谁"。
 import { onUserChanged, login, logout } from "./js/auth.js";
 import { startListeners, stopListeners, saveDecision, setRating, deleteDecision } from "./js/db.js";
-import { state, resetState, foodById } from "./js/state.js";
+import { state, resetState, foodById, placeById } from "./js/state.js";
 import { $, todayStr, toast } from "./js/utils.js";
-import { initMap, renderMapMarkers, resetMapFit, refreshMapSize } from "./js/map.js";
-import { renderChips, renderToday, renderFoods, renderConfirm } from "./js/render.js";
+import { renderMapMarkers, resetMapFit, refreshMapSize } from "./js/map.js";
+import { renderStaticIcons, renderChips, renderToday, renderFoods } from "./js/render.js";
 import { openFoodDialog, initFoodDialog } from "./js/dialog.js";
+import { loadViewMode, applyViewMode, setViewMode, openPlaceSheet, closePlaceSheet, initPlaceSheet } from "./js/layout.js";
 
 // ───────────────────────── views ─────────────────────────
 function showView(name) {
@@ -14,12 +15,19 @@ function showView(name) {
   if (name === "app") refreshMapSize();
 }
 
-function renderAll() { renderToday(); renderMapMarkers(); renderChips(); renderFoods(); renderConfirm(); }
+function renderAll() { renderToday(); renderMapMarkers(); renderChips(); renderFoods(); }
+
+// 列表模式下总要有一个选中的地点（默认第一个）；地图模式下等用户点
+function ensurePlaceSelected() {
+  if (state.viewMode === "tabs" && !placeById(state.selectedPlaceId) && state.places.length) {
+    state.selectedPlaceId = state.places[0].id;
+  }
+}
 
 // 哪个集合变了就重画哪几块
 const RENDER_ON = {
-  places: () => { renderMapMarkers(); renderChips(); renderFoods(); },
-  foods: () => { renderFoods(); renderConfirm(); },
+  places: () => { ensurePlaceSelected(); renderMapMarkers(); renderChips(); renderFoods(); },
+  foods: () => { renderFoods(); },
   decisions: () => { renderToday(); renderFoods(); },
 };
 
@@ -43,7 +51,7 @@ onUserChanged((user) => {
   resetMapFit();
   if (!user) { showView("login"); return; }
   showView("app");
-  initMap(selectPlace);
+  applyViewMode(selectPlace);
   renderAll();
   listen();
 });
@@ -65,7 +73,6 @@ $("#btn-logout-denied").addEventListener("click", logout);
 // 页面开着跨过午夜，或者手机从后台切回来，都重新算"今天"
 function checkDayRollover() {
   if (state.user && todayStr() !== state.today) {
-    state.pendingFoodId = null;
     listen();
     renderAll();
   }
@@ -76,41 +83,39 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) chec
 // ───────────────────────── actions ─────────────────────────
 function selectPlace(id) {
   state.selectedPlaceId = id;
-  state.pendingFoodId = null;
-  renderMapMarkers(); renderChips(); renderFoods(); renderConfirm();
+  renderMapMarkers(); renderChips(); renderFoods();
+  if (state.viewMode === "map") openPlaceSheet();
 }
+
+document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => {
+  if (b.dataset.mode === state.viewMode) return;
+  setViewMode(b.dataset.mode, selectPlace);
+  ensurePlaceSelected();
+  renderAll();
+}));
 
 $("#place-chips").addEventListener("click", (e) => {
   const b = e.target.closest("[data-id]");
   if (b) selectPlace(b.dataset.id);
 });
 
-$("#foods").addEventListener("click", (e) => {
+$("#foods").addEventListener("click", async (e) => {
   const edit = e.target.closest("[data-edit]");
   if (edit) { openFoodDialog(foodById(edit.dataset.edit)); return; }
-  const card = e.target.closest(".food");
-  if (!card) return;
-  const f = foodById(card.dataset.id);
+  const pick = e.target.closest("[data-pick]");
+  if (!pick) return;
+  // 点「吃这个」直接选定；选错了可以在顶部点「重选」或者直接选另一个（会覆盖自己那条）
+  const f = foodById(pick.dataset.pick);
   if (!f || f.active === false) return;
-  state.pendingFoodId = state.pendingFoodId === f.id ? null : f.id;
-  renderFoods(); renderConfirm();
-});
-
-$("#btn-confirm-cancel").addEventListener("click", () => {
-  state.pendingFoodId = null; renderFoods(); renderConfirm();
-});
-
-$("#btn-confirm").addEventListener("click", async () => {
-  const f = foodById(state.pendingFoodId);
-  if (!f) return;
-  state.pendingFoodId = null;
-  renderConfirm();
+  pick.disabled = true;   // 防止连点；列表会随数据更新整块重画
   try {
     await saveDecision(f);
-    toast("已确认 ✅");
+    toast("今晚就吃这个");
+    closePlaceSheet();
     window.scrollTo({ top: 0, behavior: "smooth" });
-  } catch (e) {
-    toast(`保存失败：${e.message}`);
+  } catch (err) {
+    pick.disabled = false;
+    toast(`保存失败：${err.message}`);
   }
 });
 
@@ -132,7 +137,10 @@ $("#today").addEventListener("click", async (e) => {
   }
 });
 
-$("#chk-inactive").addEventListener("change", (e) => { state.showInactive = e.target.checked; renderFoods(); });
+$("#btn-inactive").addEventListener("click", () => { state.showInactive = !state.showInactive; renderFoods(); });
 $("#btn-add").addEventListener("click", () => openFoodDialog(null));
 
+loadViewMode();
+renderStaticIcons();
 initFoodDialog();
+initPlaceSheet();
