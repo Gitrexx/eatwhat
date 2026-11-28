@@ -1,6 +1,6 @@
 # AGENTS.md
 
-给 AI 编程助手（和人）看的项目说明。安装、部署、数据结构的细节见 `README.md`，这里写的是**改代码时要遵守的规则**。
+给 AI 编程助手（和人）看的项目说明。安装、部署、数据结构的细节见 `docs/GUIDE.md`，这里写的是**改代码时要遵守的规则**。
 
 ## 项目是什么
 
@@ -21,7 +21,7 @@
 - 输入框字号不要小于 16px，否则 iOS Safari 聚焦时会自动放大页面
 - 数字输入用 `inputmode`（例如价格用 `inputmode="decimal"`），调出合适的键盘
 - 弹窗用原生 `<dialog>`，宽度 `min(92vw, …)`，注意键盘弹出时内容不要被挡住
-- 登录用 `signInWithPopup`，不要改成 redirect（Safari 阻止第三方存储，redirect 会失败）；standalone 模式下 popup 偶尔有问题，README 里有说明
+- 登录用 `signInWithPopup`，不要改成 redirect（Safari 阻止第三方存储，redirect 会失败）；standalone 模式下 popup 偶尔有问题，`docs/GUIDE.md` 里有说明
 - 手机经常切后台：回到前台时要能恢复（现在有 `visibilitychange` 时重新检查"今天"）
 - 改完界面在 Chrome DevTools 的设备模式（iPhone 尺寸）里看一遍
 
@@ -46,6 +46,8 @@ js/map.js         Leaflet 地图和标记（L 是 index.html 里加载的全局�
 js/dialog.js      添加 / 编辑食物弹窗和表单校验
 js/utils.js       小工具：$、esc、日期、价格格式、fullName、toast
 firestore.rules   安全规则，要手动贴到 Firebase 控制台发布
+README.md         项目介绍（给人看的，不写怎么搭建）
+docs/GUIDE.md     开发与部署指南
 ```
 
 ## 代码约定
@@ -82,5 +84,6 @@ python3 -m http.server 8000   # 打开 http://localhost:8000
 
 ## 文档
 
-- 改了文件结构、数据字段、设置步骤时，同步更新 `README.md`（给用户看的安装和使用说明）和本文件
+- `README.md` 只写项目介绍和功能，**不写安装、部署、代码结构**；加了用户能感知的新功能时更新它的「功能」一节
+- `docs/GUIDE.md` 是开发与部署指南（Firebase 设置步骤、文件说明、数据结构、安全说明）；改了文件结构、数据字段、设置步骤时同步更新它和本文件
 - `CLAUDE.md` 只是指向本文件，规则都写在这里
