@@ -1,0 +1,74 @@
+// 所有 Firestore 读写都在这里。字段要和 firestore.rules 里的 hasOnly / hasAll 对得上。
+import {
+  db, collection, doc, query, where, onSnapshot,
+  addDoc, setDoc, updateDoc, deleteDoc, serverTimestamp,
+} from "./firebase.js";
+import { HISTORY_DAYS } from "../config.js";
+import { state, placeById } from "./state.js";
+import { todayStr, shiftDate } from "./utils.js";
+
+// ───────────── 实时监听 ─────────────
+let unsubs = [];
+
+// 监听 places / foods / 最近的 decisions，数据写进 state，
+// 然后调用 onChange("places" | "foods" | "decisions") 让界面重画
+export function startListeners(onChange, onError) {
+  stopListeners();
+  state.today = todayStr();
+  const since = shiftDate(state.today, -HISTORY_DAYS);
+  unsubs = [
+    onSnapshot(collection(db, "places"), (snap) => {
+      state.places = snap.docs.map((d) => {
+        const data = d.data();
+        // 坐标存在 geopoint 字段 `geo` 里，这里展开成 lat/lng 方便地图用
+        return { id: d.id, ...data, lat: data.geo?.latitude, lng: data.geo?.longitude };
+      })
+        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+      onChange("places");
+    }, onError),
+
+    onSnapshot(collection(db, "foods"), (snap) => {
+      state.foods = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      onChange("foods");
+    }, onError),
+
+    onSnapshot(query(collection(db, "decisions"), where("date", ">=", since)), (snap) => {
+      state.decisions = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      onChange("decisions");
+    }, onError),
+  ];
+}
+
+export function stopListeners() { unsubs.forEach((u) => u()); unsubs = []; }
+
+// ───────────── decisions ─────────────
+// 文档 ID = 日期_uid：每人每天一条，重新选就覆盖自己的那条，碰不到对方的
+export function saveDecision(food) {
+  const u = state.user;
+  const date = todayStr();
+  return setDoc(doc(db, "decisions", `${date}_${u.uid}`), {
+    date,
+    uid: u.uid,
+    name: (u.displayName || u.email.split("@")[0]).slice(0, 50),
+    foodId: food.id,
+    foodName: food.name,       // 快照：以后菜单改名/涨价，历史记录不受影响
+    shopName: food.shop ?? "",
+    placeId: food.placeId,
+    placeName: placeById(food.placeId)?.name ?? "",
+    price: food.price ?? null,
+    rating: null,
+    decidedAt: serverTimestamp(),
+  });
+}
+
+export const setRating = (decisionId, rating) =>
+  updateDoc(doc(db, "decisions", decisionId), { rating });
+
+export const deleteDecision = (decisionId) => deleteDoc(doc(db, "decisions", decisionId));
+
+// ───────────── foods ─────────────
+// fields: { placeId, shop, name, price, tags, note, active }；id 为空就是新建
+export function saveFood(id, fields) {
+  const data = { ...fields, updatedAt: serverTimestamp(), updatedBy: state.user.uid };
+  return id ? setDoc(doc(db, "foods", id), data) : addDoc(collection(db, "foods"), data);
+}

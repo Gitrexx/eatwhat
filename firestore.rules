@@ -1,0 +1,73 @@
+rules_version = '2';
+
+// 这个文件里没有任何邮箱或地点信息，可以放进公开 repo。
+// 谁能用 = allowlist 集合里有没有以 TA 邮箱为 ID 的文档（在控制台手动建）。
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isUs() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/allowlist/$(request.auth.token.email));
+    }
+
+    // 白名单本身谁都不能从客户端读写，只能在控制台改
+    match /allowlist/{email} {
+      allow read, write: if false;
+    }
+
+    // 3 个地点：只读，在控制台维护
+    match /places/{placeId} {
+      allow read: if isUs();
+      allow write: if false;
+    }
+
+    // ── foods：两个人都能增、改；不能硬删除（用 active=false 下架）──
+    function validFood(d) {
+      return d.keys().hasOnly(['placeId', 'shop', 'name', 'price', 'tags', 'note', 'active', 'updatedAt', 'updatedBy'])
+        && d.keys().hasAll(['placeId', 'shop', 'name', 'price', 'tags', 'note', 'active', 'updatedAt', 'updatedBy'])
+        && d.placeId is string
+        && exists(/databases/$(database)/documents/places/$(d.placeId))
+        && d.shop is string && d.shop.size() > 0 && d.shop.size() <= 50
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 50
+        && (d.price == null || (d.price is number && d.price >= 0 && d.price < 10000))
+        && d.tags is list && d.tags.size() <= 10
+        && d.note is string && d.note.size() <= 200
+        && d.active is bool
+        && d.updatedAt == request.time
+        && d.updatedBy == request.auth.uid;
+    }
+
+    match /foods/{foodId} {
+      allow read: if isUs();
+      allow create, update: if isUs() && validFood(request.resource.data);
+      allow delete: if false;
+    }
+
+    // ── decisions：文档 ID = YYYY-MM-DD_uid，每人每天一条，只能写自己的 ──
+    function validDecision(docId, d) {
+      // shopName 是后加的，旧记录没有它也要能打分，所以只放在 hasOnly 里
+      return d.keys().hasOnly(['date', 'uid', 'name', 'foodId', 'foodName', 'shopName', 'placeId', 'placeName', 'price', 'rating', 'decidedAt'])
+        && d.keys().hasAll(['date', 'uid', 'name', 'foodId', 'foodName', 'placeId', 'placeName', 'price', 'rating', 'decidedAt'])
+        && d.uid == request.auth.uid
+        && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && docId == d.date + '_' + request.auth.uid
+        && d.name is string && d.name.size() <= 50
+        && d.foodId is string
+        && exists(/databases/$(database)/documents/foods/$(d.foodId))
+        && d.foodName is string && d.foodName.size() <= 50
+        && (!('shopName' in d) || (d.shopName is string && d.shopName.size() <= 50))
+        && d.placeId is string
+        && d.placeName is string && d.placeName.size() <= 50
+        && (d.price == null || d.price is number)
+        && (d.rating == null || d.rating in ['up', 'down'])
+        && d.decidedAt is timestamp;
+    }
+
+    match /decisions/{docId} {
+      allow read: if isUs();
+      allow create, update: if isUs() && validDecision(docId, request.resource.data);
+      allow delete: if isUs() && resource.data.uid == request.auth.uid;
+    }
+  }
+}
