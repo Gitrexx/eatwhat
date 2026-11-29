@@ -1,7 +1,7 @@
 // 入口：把各个模块接起来——登录流程、切换页面、按钮事件、跨天检查。
 // 具体逻辑都在 js/ 下面，这里只负责"什么时候调用谁"。
 import { onUserChanged, login, logout } from "./js/auth.js";
-import { startListeners, stopListeners, setRating, deleteDecision } from "./js/db.js";
+import { startListeners, stopListeners, setRating, setReaction, deleteDecision } from "./js/db.js";
 import { state, resetState, foodById, placeById, myUid } from "./js/state.js";
 import { $, todayStr, toast } from "./js/utils.js";
 import { renderMapMarkers, resetMapFit, refreshMapSize } from "./js/map.js";
@@ -133,9 +133,15 @@ $("#foods").addEventListener("click", async (e) => {
 
 $("#today").addEventListener("click", async (e) => {
   const rate = e.target.closest("[data-rate]");
+  const react = e.target.closest("[data-react]");
   const undo = e.target.closest("[data-undo]");
   try {
-    if (rate) {
+    if (react) {
+      const d = state.decisions.find((x) => x.id === react.dataset.doc);
+      if (!d) return;
+      const v = react.dataset.react;
+      await setReaction(d.id, d.reaction === v ? null : v);   // 再点一下同一个就收回
+    } else if (rate) {
       const d = state.decisions.find((x) => x.id === rate.dataset.doc);
       if (!d) return;
       const v = rate.dataset.rate;

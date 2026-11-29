@@ -74,6 +74,7 @@ docs/GUIDE.md     开发与部署指南
 - 食物不能硬删除，只能 `active: false` 下架，保证历史记录里的 `foodId` 永远有效
 - `decisions` 可以多选：文档 ID 是 `YYYY-MM-DD_uid_foodId`，每人每天每样一条，存的是选择时的快照（名字、价格），菜单改了不影响历史。多选之前的旧记录 ID 是 `YYYY-MM-DD_uid`，代码里按 `date` + `uid` + `foodId` 找记录，不要靠拼 ID 去找
 - `decisions.note` 是选的时候的备注（≤100 字），后加的字段，旧记录没有；和 `foods.note`（菜单上的备注）不是一回事
+- `decisions.reaction` 是**对方**的 👍/👎（"看到了"），`rating` 是自己吃完的评分，别搞混。规则里对方只能改 `reaction` 这一个字段（`diff().affectedKeys().hasOnly(['reaction'])`）。取消选择是删整条，回应跟着消失，不用单独清
 - 头像上的名字来自 `config.js` 的 `MEMBERS`（按 UID 对应），用 `state.js` 的 `memberOf()` / `whoLabel()`，不要在界面里写死名字
 - "今天"一律用 `todayStr()`（按 `config.js` 的 `TIMEZONE`，新加坡时间），**不要用 `toISOString()` 取日期**，那是 UTC
 - `places` 和 `allowlist` 只能在 Firebase 控制台改，前端只读

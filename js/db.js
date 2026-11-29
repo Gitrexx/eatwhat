@@ -60,12 +60,17 @@ export function saveDecision(food, note = "") {
     price: food.price ?? null,
     note: String(note).slice(0, 100),
     rating: null,
+    reaction: null,   // 对方的 👍/👎，表示"看到了"。取消选择会删掉整条，回应也就跟着没了
     decidedAt: serverTimestamp(),
   });
 }
 
 export const setRating = (decisionId, rating) =>
   updateDoc(doc(db, "decisions", decisionId), { rating });
+
+// 给对方的选择回应 👍/👎（null = 收回）。规则只允许对方改这一个字段
+export const setReaction = (decisionId, reaction) =>
+  updateDoc(doc(db, "decisions", decisionId), { reaction });
 
 export const deleteDecision = (decisionId) => deleteDoc(doc(db, "decisions", decisionId));
 
