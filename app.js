@@ -8,6 +8,7 @@ import { renderMapMarkers, resetMapFit, refreshMapSize } from "./js/map.js";
 import { renderStaticIcons, renderChips, renderToday, renderFoods } from "./js/render.js";
 import { openFoodDialog, initFoodDialog } from "./js/dialog.js";
 import { openPickDialog, initPickDialog } from "./js/pickdialog.js";
+import { loadCollapsed, toggleCollapsed } from "./js/collapse.js";
 import { loadViewMode, applyViewMode, setViewMode, openPlaceSheet, initPlaceSheet } from "./js/layout.js";
 
 // ───────────────────────── views ─────────────────────────
@@ -103,6 +104,8 @@ $("#place-chips").addEventListener("click", (e) => {
 $("#foods").addEventListener("click", async (e) => {
   const edit = e.target.closest("[data-edit]");
   if (edit) { openFoodDialog(foodById(edit.dataset.edit)); return; }
+  const toggleShop = e.target.closest("[data-toggle-shop]");
+  if (toggleShop) { toggleCollapsed(state.selectedPlaceId, toggleShop.dataset.toggleShop); renderFoods(); return; }
   const addShop = e.target.closest("[data-add-shop]");
   if (addShop) { openFoodDialog(null, { shop: addShop.dataset.addShop }); return; }
   const pick = e.target.closest("[data-pick]");
@@ -150,6 +153,7 @@ $("#btn-inactive").addEventListener("click", () => { state.showInactive = !state
 $("#btn-add").addEventListener("click", () => openFoodDialog(null));
 
 loadViewMode();
+loadCollapsed();
 renderStaticIcons();
 initFoodDialog();
 initPickDialog();

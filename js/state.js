@@ -11,6 +11,7 @@ export const state = {
   selectedPlaceId: null,
   viewMode: "tabs",       // "tabs" | "map"，见 layout.js
   showInactive: false,
+  collapsedShops: new Set(),   // 折叠起来的店（"placeId|店名"），见 collapse.js
   editingFoodId: null,
 };
 
