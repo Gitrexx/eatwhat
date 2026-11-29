@@ -47,8 +47,8 @@ service cloud.firestore {
     // ── decisions：每人每天可以选好几样，一样一条，只能写自己的 ──
     // 文档 ID = YYYY-MM-DD_uid_foodId；多选之前的旧记录 ID 是 YYYY-MM-DD_uid，只能改（打分）不能再新建
     function validDecision(d) {
-      // shopName 是后加的，旧记录没有它也要能打分，所以只放在 hasOnly 里
-      return d.keys().hasOnly(['date', 'uid', 'name', 'foodId', 'foodName', 'shopName', 'placeId', 'placeName', 'price', 'rating', 'decidedAt'])
+      // shopName、note 是后加的，旧记录没有它们也要能打分，所以只放在 hasOnly 里
+      return d.keys().hasOnly(['date', 'uid', 'name', 'foodId', 'foodName', 'shopName', 'note', 'placeId', 'placeName', 'price', 'rating', 'decidedAt'])
         && d.keys().hasAll(['date', 'uid', 'name', 'foodId', 'foodName', 'placeId', 'placeName', 'price', 'rating', 'decidedAt'])
         && d.uid == request.auth.uid
         && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
@@ -57,6 +57,7 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/foods/$(d.foodId))
         && d.foodName is string && d.foodName.size() <= 50
         && (!('shopName' in d) || (d.shopName is string && d.shopName.size() <= 50))
+        && (!('note' in d) || (d.note is string && d.note.size() <= 100))
         && d.placeId is string
         && d.placeName is string && d.placeName.size() <= 50
         && (d.price == null || d.price is number)

@@ -34,8 +34,9 @@ function avatar(m, fallback, fallbackIdx) {
   return `<div class="avatar${idx === 1 ? " second" : ""}">${esc(m ? m.name : fallback)}</div>`;
 }
 
-const pickText = (d) =>
-  `<div class="today-text"><span class="today-title">${esc(d.foodName)}</span><span class="today-sub">${esc(sub(d))}</span></div>`;
+// 备注（不要葱、多加辣…）两个人都看得到，谁去买都知道
+const pickText = (d) => `<div class="today-text"><span class="today-title">${esc(d.foodName)}</span><span class="today-sub">${esc(sub(d))}</span>${
+  d.note ? `<span class="pick-note">${esc(d.note)}</span>` : ""}</div>`;
 
 function myBlock(picks) {
   const av = avatar(memberOf(myUid()), "你", 0);

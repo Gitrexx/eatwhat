@@ -105,6 +105,8 @@
     .today-title { font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .today-title.empty { font-weight: 500; color: var(--muted); }
     .today-sub { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pick-note { align-self: flex-start; max-width: 100%; margin-top: 4px; padding: 2px 8px; border-radius: 8px;
+      background: var(--soft); color: var(--ink-2); font-size: 13px; overflow-wrap: anywhere; }
     .status-dot { width: 8px; height: 8px; border-radius: 4px; background: var(--dot); flex-shrink: 0; }
     .rate-row { display: flex; align-items: center; gap: 8px; padding-top: 6px; font-size: 13px; color: var(--muted); }
     .rate-row .label { flex: 1; min-width: 0; }
@@ -175,13 +177,16 @@
     dialog { border: 0; border-radius: 22px; padding: 0; width: min(92vw, 440px); color: var(--ink); background: var(--card);
       box-shadow: 0 16px 48px rgba(43, 26, 20, .28); }
     dialog::backdrop { background: rgba(43, 26, 20, .4); }
-    #food-form { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
-    #food-form h3 { font-size: 20px; font-weight: 700; margin-bottom: 2px; }
-    #food-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); font-weight: 500; }
-    #food-form input, #food-form select, #food-form textarea { font: inherit; color: var(--ink); padding: 10px 12px;
+    .form { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+    .form h3 { font-size: 20px; font-weight: 700; margin-bottom: 2px; }
+    .form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); font-weight: 500; }
+    .form input, .form select, .form textarea { font: inherit; color: var(--ink); padding: 10px 12px;
       border: 1px solid var(--line-2); border-radius: 12px; background: #fff; font-size: 16px; /* 16px 防止 iOS 自动放大 */
       min-height: 44px; }
-    #food-form input:focus, #food-form select:focus, #food-form textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+    .form input:focus, .form select:focus, .form textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+    /* 选食物弹窗：放在偏上的位置，iOS 键盘弹出来时不会挡住输入框和按钮 */
+    #pick-dialog { margin: calc(10vh + env(safe-area-inset-top)) auto auto; }
+    .pick-sub { font-size: 13px; color: var(--muted); margin-top: -8px; }
     .dialog-btns { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
     .spacer { flex: 1; }
 
@@ -279,7 +284,7 @@
   </dialog>
 
   <dialog id="food-dialog">
-    <form id="food-form">
+    <form id="food-form" class="form">
       <h3 id="dialog-title">添加食物</h3>
       <label>地点 <select name="placeId" required></select></label>
       <label>店名 <input name="shop" required maxlength="50" placeholder="例如：老王面馆"></label>
@@ -292,6 +297,20 @@
         <span class="spacer"></span>
         <button type="button" id="btn-dialog-cancel" class="btn ghost">取消</button>
         <button type="submit" class="btn primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 点「吃这个」先弹这个：可以写备注（不要葱、多加辣…），不写直接确定 -->
+  <dialog id="pick-dialog">
+    <form id="pick-form" class="form">
+      <h3 id="pick-title"></h3>
+      <p id="pick-sub" class="pick-sub"></p>
+      <label>备注 <input name="note" maxlength="100" enterkeyhint="done" autocomplete="off" placeholder="可不填，例如：不要葱、多加辣"></label>
+      <div class="dialog-btns">
+        <span class="spacer"></span>
+        <button type="button" id="btn-pick-cancel" class="btn ghost">取消</button>
+        <button type="submit" class="btn primary" autofocus>就吃这个</button>   <!-- 焦点放按钮上，不自动弹键盘：大多数时候不写备注 -->
       </div>
     </form>
   </dialog>

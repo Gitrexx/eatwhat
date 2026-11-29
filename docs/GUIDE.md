@@ -14,6 +14,7 @@
 | `js/map.js` | Leaflet 地图和地点标记 |
 | `js/layout.js` | 两种查看方式（列表 / 地图）切换，地图模式的底部弹窗 |
 | `js/dialog.js` | 添加 / 编辑食物弹窗 |
+| `js/pickdialog.js` | 点「吃这个」后的确认弹窗（可选填备注） |
 | `js/utils.js` | 小工具：DOM、转义、日期、价格格式、toast |
 | `js/icons.js` | 线条 SVG 图标 |
 | `config.js` | Firebase 配置 + 两个人的称呼（`MEMBERS`），需要你填 |
@@ -103,8 +104,8 @@ python3 -m http.server 8000
    - **列表**（默认）：点地点切换，下面直接是那里的食物
    - **地图**：只显示地图，点地图上的地点，从底部弹出那里的食物；选好、点 ✕ 或点外面就收起
 2. 列表按 **最久没吃 → 最近吃过** 排序；7 天以上没吃（或者从没吃过）的标签是红色；最近 2 天吃过的会变淡（`config.js` 的 `GREY_DAYS` 可以改）
-3. 点食物卡片上的 **「吃这个」** → 加进今晚，卡片变成「已选」；可以选好几样，再点「已选」就取消。选完弹窗不会收起，方便接着加
-4. 顶部卡片实时显示两个人各自的选择，头像上是名字（`config.js` 的 `MEMBERS`）
+3. 点食物卡片上的 **「吃这个」** → 弹出确认，可以写备注（不要葱、多加辣…，可不填）→「就吃这个」加进今晚，卡片变成「已选」；可以选好几样，再点「已选」就取消。选完弹窗不会收起，方便接着加
+4. 顶部卡片实时显示两个人各自的选择和备注，头像上是名字（`config.js` 的 `MEMBERS`）
 5. 选定后在顶部给每一样打分（好吃 / 不好吃）；昨天的还没打分，会提示你补一下
 6. 顶部每一样右边的 ✕ 取消那一样，只改自己的，不影响对方
 7. 今天选的不会改变列表顺序（排序只看今天之前的记录），免得卡片在手指下面跳走
@@ -122,7 +123,7 @@ foods/{foodId}               placeId, shop(店名), name(食物), price|null, ta
 decisions/{YYYY-MM-DD}_{uid}_{foodId}
                              date, uid, name,
                              foodId, foodName, shopName, placeId, placeName, price,   ← 选择时的快照
-                             rating ("up"|"down"|null), decidedAt
+                             note (选的时候的备注，≤100 字，可为空), rating ("up"|"down"|null), decidedAt
 ```
 
 - "今天"按 `Asia/Singapore` 算，不是 UTC

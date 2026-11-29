@@ -44,7 +44,8 @@ export function stopListeners() { unsubs.forEach((u) => u()); unsubs = []; }
 // ───────────── decisions ─────────────
 // 文档 ID = 日期_uid_foodId：每人每天可以选好几样，每样一条（各自打分、各自撤销），碰不到对方的。
 // 多选之前的旧记录 ID 是 日期_uid，照样能读、能打分、能删。
-export function saveDecision(food) {
+// note：选的时候的特殊要求（不要葱、多加辣…），可以是空字符串
+export function saveDecision(food, note = "") {
   const u = state.user;
   const date = todayStr();
   return setDoc(doc(db, "decisions", `${date}_${u.uid}_${food.id}`), {
@@ -57,6 +58,7 @@ export function saveDecision(food) {
     placeId: food.placeId,
     placeName: placeById(food.placeId)?.name ?? "",
     price: food.price ?? null,
+    note: String(note).slice(0, 100),
     rating: null,
     decidedAt: serverTimestamp(),
   });
