@@ -3,6 +3,7 @@ import { TIMEZONE, GREY_DAYS } from "../config.js";
 import { state, myUid, placeById, whoLabel, memberOf, otherMember } from "./state.js";
 import { $, esc, shiftDate, daysBetween, fmtPrice } from "./utils.js";
 import { icon } from "./icons.js";
+import { isCollapsed } from "./collapse.js";
 
 // 超过这么多天没吃（或者从没吃过）的，"多久没吃"标签用红色突出
 const LONG_DAYS = 7;
@@ -170,14 +171,23 @@ export function renderFoods() {
   const groupAgo = (rs) => Math.max(-1, ...rs.filter((r) => r.f.active !== false).map((r) => r.sortAgo));
   const ordered = [...groups].sort(([sa, ra], [sb, rb]) => groupAgo(rb) - groupAgo(ra) || sa.localeCompare(sb, "zh"));
 
-  box.innerHTML = ordered.map(([shop, rs]) => `<section class="shop-group" aria-label="${esc(shop)}">
+  box.innerHTML = ordered.map(([shop, rs]) => {
+    const collapsed = isCollapsed(place.id, shop);
+    // 收起来的店里有自己今天选的，标题上提示一下，免得忘了
+    const picked = collapsed ? rs.filter((r) => mine.has(r.f.id)).length : 0;
+    return `<section class="shop-group${collapsed ? " collapsed" : ""}" aria-label="${esc(shop)}">
     <div class="shop-head">
-      <span class="shop-name">${icon.shop(16)}<span>${esc(shop)}</span></span>
-      <span class="shop-count">${rs.length} 样</span>
+      <button class="shop-toggle" data-toggle-shop="${esc(shop)}" aria-expanded="${!collapsed}">
+        <span class="chev">${icon.chevron()}</span>
+        <span class="shop-name">${icon.shop(16)}<span>${esc(shop)}</span></span>
+        <span class="shop-count">${rs.length} 样</span>
+        ${picked ? `<span class="shop-picked">${icon.check(13)}已选 ${picked}</span>` : ""}
+      </button>
       <button class="shop-add" data-add-shop="${esc(shop === "其他" ? "" : shop)}" aria-label="在 ${esc(shop)} 加食物">${icon.plus(18)}</button>
     </div>
-    ${rs.map((r) => foodCard(r, mine)).join("")}
-  </section>`).join("");
+    ${collapsed ? "" : rs.map((r) => foodCard(r, mine)).join("")}
+  </section>`;
+  }).join("");
 }
 
 // 一张食物卡片。店名已经在分组标题上，卡片里不再重复

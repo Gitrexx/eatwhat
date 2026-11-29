@@ -18,6 +18,7 @@ export const icon = {
   thumbDown: (s = 18) => svg(s, 1.75, '<path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/>'),
   list: (s = 20) => svg(s, 2, '<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>'),
   map: (s = 20) => svg(s, 1.75, '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3Z"/><path d="M9 3v15"/><path d="M15 6v15"/>'),
+  chevron: (s = 18) => svg(s, 2, '<path d="m6 9 6 6 6-6"/>'),
   close: (s = 20) => svg(s, 2, '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
   lock: (s = 24) => svg(s, 1.75, '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
 };

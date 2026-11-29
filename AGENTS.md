@@ -46,6 +46,7 @@ js/map.js         Leaflet 地图和标记（L 是 index.html 里加载的全局�
 js/layout.js      两种查看方式（列表 / 地图）切换，和地图模式的底部弹窗
 js/dialog.js      添加 / 编辑食物弹窗和表单校验
 js/pickdialog.js  点「吃这个」后的确认弹窗（可选填备注 decisions.note）
+js/collapse.js    店分组的收起 / 展开状态（localStorage，每台设备自己的，不进数据库）
 js/utils.js       小工具：$、esc、日期、价格格式、toast
 js/icons.js       线条 SVG 图标（icon.xxx()），界面里不用 emoji 当图标
 icon-180.png      添加到主屏幕的图标；favicon 是 index.html 里的内联 SVG，两者都和 icons.js 的 bowl 一致

@@ -148,11 +148,20 @@
     #foods { display: flex; flex-direction: column; gap: 20px; }
     /* 按店分组：标题 + 下面这家店的食物卡片 */
     .shop-group { display: flex; flex-direction: column; gap: 10px; }
-    .shop-head { display: flex; align-items: center; gap: 8px; padding-left: 4px; margin-bottom: -4px; }
+    .shop-head { display: flex; align-items: center; gap: 4px; margin-bottom: -4px; }
+    /* 整个标题（箭头 + 店名 + 数量）都能点，点了收起 / 展开这家店 */
+    .shop-toggle { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 8px; padding-left: 2px; text-align: left; }
+    .chev { display: inline-flex; color: var(--muted); transition: transform .15s; }
+    .shop-toggle[aria-expanded="false"] .chev { transform: rotate(-90deg); }
+    @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
+    .shop-picked { height: 24px; border-radius: 12px; background: var(--ok-bg); color: var(--ok); font-size: 12px; font-weight: 700;
+      padding: 0 8px; display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .shop-group.collapsed .shop-head { margin-bottom: 0; }
+    .shop-group.collapsed + .shop-group.collapsed { margin-top: -12px; }   /* 连着几家收起的店排紧一点，像一个列表 */
     .shop-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 15px; font-weight: 700; color: var(--ink-2); }
     .shop-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .shop-count { font-size: 12px; color: var(--muted); flex-shrink: 0; }
-    .shop-add { margin-left: auto; width: 44px; height: 44px; border-radius: 22px; color: var(--muted);
+    .shop-add { width: 44px; height: 44px; border-radius: 22px; color: var(--muted);
       display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .hint { color: var(--muted); text-align: center; padding: 28px 8px; font-size: 14px; }
 
