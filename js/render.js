@@ -29,6 +29,20 @@ function rateButtons(d) {
       aria-pressed="${d.rating === v}" aria-label="${v === "up" ? "好吃" : "不好吃"}">${v === "up" ? icon.thumbUp() : icon.thumbDown()}</button>`).join("");
 }
 
+// 对方选的：👍/👎 回应一下，对方就知道你看到了
+function reactButtons(d) {
+  return ["up", "down"].map((v) => `<button class="rate-btn" data-react="${v}" data-doc="${esc(d.id)}"
+      aria-pressed="${d.reaction === v}" aria-label="${v === "up" ? "可以" : "不太行"}">${v === "up" ? icon.thumbUp() : icon.thumbDown()}</button>`).join("");
+}
+
+// 自己选的：显示对方有没有回应
+function reactionChip(d) {
+  const who = esc(otherMember()?.name ?? "TA");
+  if (d.reaction === "up") return `<span class="react-chip up">${icon.thumbUp(13)}${who} 觉得可以</span>`;
+  if (d.reaction === "down") return `<span class="react-chip down">${icon.thumbDown(13)}${who} 觉得不太行</span>`;
+  return `<span class="react-chip">${who} 还没回应</span>`;
+}
+
 // 头像上直接写名字（config.js 的 MEMBERS），颜色跟着人走，两个人手机上看到的一样
 function avatar(m, fallback, fallbackIdx) {
   const idx = m ? m.idx : fallbackIdx;
@@ -36,8 +50,8 @@ function avatar(m, fallback, fallbackIdx) {
 }
 
 // 备注（不要葱、多加辣…）两个人都看得到，谁去买都知道
-const pickText = (d) => `<div class="today-text"><span class="today-title">${esc(d.foodName)}</span><span class="today-sub">${esc(sub(d))}</span>${
-  d.note ? `<span class="pick-note">${esc(d.note)}</span>` : ""}</div>`;
+const pickText = (d, extra = "") => `<div class="today-text"><span class="today-title">${esc(d.foodName)}</span><span class="today-sub">${esc(sub(d))}</span>${
+  d.note ? `<span class="pick-note">${esc(d.note)}</span>` : ""}${extra}</div>`;
 
 function myBlock(picks) {
   const av = avatar(memberOf(myUid()), "你", 0);
@@ -47,7 +61,7 @@ function myBlock(picks) {
     </div></div></div>`;
   }
   return `<div class="person">${av}<div class="picks">${picks.map((d) => `<div class="pick">
-      <div class="pick-row">${pickText(d)}
+      <div class="pick-row">${pickText(d, reactionChip(d))}
         <button class="icon-btn" data-undo="${esc(d.id)}" aria-label="不吃 ${esc(d.foodName)} 了">${icon.close(18)}</button>
       </div>
       <div class="rate-row"><span class="label">吃得怎么样？</span>${rateButtons(d)}</div>
@@ -62,8 +76,10 @@ function otherBlock(uid, picks) {
       <span class="status-dot"></span>
     </div></div></div>`;
   }
-  return `<div class="person">${av}<div class="picks">${picks.map((d) =>
-    `<div class="pick"><div class="pick-row">${pickText(d)}</div></div>`).join("")}</div></div>`;
+  return `<div class="person">${av}<div class="picks">${picks.map((d) => `<div class="pick">
+      <div class="pick-row">${pickText(d)}</div>
+      <div class="rate-row"><span class="label">你觉得呢？</span>${reactButtons(d)}</div>
+    </div>`).join("")}</div></div>`;
 }
 
 // 先选的在上面
