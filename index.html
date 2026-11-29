@@ -6,7 +6,9 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#FFF5EC">
   <title>今晚吃什么</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍜</text></svg>">
+  <!-- 图标和页面左上角的 logo 一样（js/icons.js 的 bowl）；改 logo 时这里和 icon-180.png 一起改 -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23D2361F'/><g transform='translate(4 4)' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 11h18a9 9 0 0 1-18 0Z'/><path d='M8 3.5c0 1.6 1.2 1.6 1.2 3.5'/><path d='M12 3.5c0 1.6 1.2 1.6 1.2 3.5'/><path d='M16 3.5c0 1.6 1.2 1.6 1.2 3.5'/></g></svg>">
+  <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap">
@@ -88,17 +90,23 @@
     /* ── 今天 ── */
     .card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; }
     .today { padding: 6px 16px; }
+    .person { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; }
     .person + .person { border-top: 1px solid var(--divider); }
-    .today-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+    /* 头像上写名字（Rex / Tian），字数不定，所以字号小一点 */
     .avatar { width: 40px; height: 40px; border-radius: 20px; background: var(--accent-soft); color: var(--accent-dark);
-      font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .avatar.ta { background: var(--ta-bg); color: var(--ta-ink); }
+      font-weight: 700; font-size: 12px; letter-spacing: -.2px; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; overflow: hidden; white-space: nowrap; }
+    .avatar.second { background: var(--ta-bg); color: var(--ta-ink); }
+    .picks { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .pick + .pick { border-top: 1px dashed var(--line); margin-top: 10px; padding-top: 10px; }
+    .pick-row { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+    .pick-row .icon-btn { margin-right: -8px; }
     .today-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
     .today-title { font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .today-title.empty { font-weight: 500; color: var(--muted); }
     .today-sub { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .status-dot { width: 8px; height: 8px; border-radius: 4px; background: var(--dot); flex-shrink: 0; }
-    .rate-row { display: flex; align-items: center; gap: 8px; padding: 0 0 12px 52px; font-size: 13px; color: var(--muted); }
+    .rate-row { display: flex; align-items: center; gap: 8px; padding-top: 6px; font-size: 13px; color: var(--muted); }
     .rate-row .label { flex: 1; min-width: 0; }
     .rate-row b { color: var(--ink); }
     .rate-btn { width: 40px; height: 40px; border-radius: 20px; border: 1px solid var(--line-2); background: var(--card);

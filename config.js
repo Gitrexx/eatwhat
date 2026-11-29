@@ -15,3 +15,11 @@ export const GREY_DAYS = 2;
 
 // 加载多少天的历史记录（用来算"上次吃：N 天前"）
 export const HISTORY_DAYS = 60;
+
+// 两个人的称呼，显示在头像上。按 Firebase Auth 的 UID 对应（控制台 → Authentication → Users 的 User UID 列）。
+// UID 不是秘密（安全靠 firestore.rules），可以 push。没填或者对不上时，头像显示「你」/「TA」。
+// 第一个人用红色头像，第二个人用黄色头像。
+export const MEMBERS = [
+  { uid: "", name: "Rex" },
+  { uid: "", name: "Tian" },
+];

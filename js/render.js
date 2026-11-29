@@ -1,6 +1,6 @@
 // 把 state 画成 HTML：今天的选择、地点切换、食物列表。只读 state，不写数据库。
 import { TIMEZONE, GREY_DAYS } from "../config.js";
-import { state, myUid, placeById, whoLabel } from "./state.js";
+import { state, myUid, placeById, whoLabel, memberOf, otherMember } from "./state.js";
 import { $, esc, shiftDate, daysBetween, fmtPrice } from "./utils.js";
 import { icon } from "./icons.js";
 
@@ -28,45 +28,58 @@ function rateButtons(d) {
       aria-pressed="${d.rating === v}" aria-label="${v === "up" ? "好吃" : "不好吃"}">${v === "up" ? icon.thumbUp() : icon.thumbDown()}</button>`).join("");
 }
 
-function myBlock(d) {
-  if (!d) {
-    return `<div class="person"><div class="today-row">
-      <div class="avatar">你</div>
-      <div class="today-text"><span class="today-title empty">还没决定</span><span class="today-sub">从下面挑一个</span></div>
-    </div></div>`;
-  }
-  return `<div class="person">
-    <div class="today-row">
-      <div class="avatar">你</div>
-      <div class="today-text"><span class="today-title">${esc(d.foodName)}</span><span class="today-sub">${esc(sub(d))}</span></div>
-      <button class="btn-pill" data-undo="${esc(d.id)}" aria-label="撤销我的选择">${icon.undo()}重选</button>
-    </div>
-    <div class="rate-row"><span class="label">吃得怎么样？</span>${rateButtons(d)}</div>
-  </div>`;
+// 头像上直接写名字（config.js 的 MEMBERS），颜色跟着人走，两个人手机上看到的一样
+function avatar(m, fallback, fallbackIdx) {
+  const idx = m ? m.idx : fallbackIdx;
+  return `<div class="avatar${idx === 1 ? " second" : ""}">${esc(m ? m.name : fallback)}</div>`;
 }
 
-function otherBlock(d) {
-  if (!d) {
-    return `<div class="person"><div class="today-row">
-      <div class="avatar ta">TA</div>
-      <div class="today-text"><span class="today-title empty">还没决定</span><span class="today-sub">另一半</span></div>
-      <span class="status-dot"></span>
-    </div></div>`;
+const pickText = (d) =>
+  `<div class="today-text"><span class="today-title">${esc(d.foodName)}</span><span class="today-sub">${esc(sub(d))}</span></div>`;
+
+function myBlock(picks) {
+  const av = avatar(memberOf(myUid()), "你", 0);
+  if (!picks.length) {
+    return `<div class="person">${av}<div class="picks"><div class="pick-row">
+      <div class="today-text"><span class="today-title empty">还没决定</span><span class="today-sub">从下面挑，可以选好几样</span></div>
+    </div></div></div>`;
   }
-  return `<div class="person"><div class="today-row">
-    <div class="avatar ta">TA</div>
-    <div class="today-text"><span class="today-title">${esc(d.foodName)}</span><span class="today-sub">${esc([d.name, sub(d)].filter(Boolean).join(" · "))}</span></div>
-  </div></div>`;
+  return `<div class="person">${av}<div class="picks">${picks.map((d) => `<div class="pick">
+      <div class="pick-row">${pickText(d)}
+        <button class="icon-btn" data-undo="${esc(d.id)}" aria-label="不吃 ${esc(d.foodName)} 了">${icon.close(18)}</button>
+      </div>
+      <div class="rate-row"><span class="label">吃得怎么样？</span>${rateButtons(d)}</div>
+    </div>`).join("")}</div></div>`;
 }
+
+function otherBlock(uid, picks) {
+  const av = avatar(uid ? memberOf(uid) : otherMember(), "TA", 1);
+  if (!picks.length) {
+    return `<div class="person">${av}<div class="picks"><div class="pick-row">
+      <div class="today-text"><span class="today-title empty">还没决定</span></div>
+      <span class="status-dot"></span>
+    </div></div></div>`;
+  }
+  return `<div class="person">${av}<div class="picks">${picks.map((d) =>
+    `<div class="pick"><div class="pick-row">${pickText(d)}</div></div>`).join("")}</div></div>`;
+}
+
+// 先选的在上面
+const byTime = (a, b) => (a.decidedAt?.toMillis?.() ?? Infinity) - (b.decidedAt?.toMillis?.() ?? Infinity);
 
 export function renderToday() {
   const el = $("#today");
   if (!state.user) { el.innerHTML = ""; return; }
-  const todays = state.decisions.filter((d) => d.date === state.today);
-  const mine = todays.find((d) => d.uid === myUid());
-  const others = todays.filter((d) => d.uid !== myUid());
+  const todays = state.decisions.filter((d) => d.date === state.today).sort(byTime);
+  const mine = todays.filter((d) => d.uid === myUid());
+  const othersByUid = new Map();
+  for (const d of todays) {
+    if (d.uid === myUid()) continue;
+    if (!othersByUid.has(d.uid)) othersByUid.set(d.uid, []);
+    othersByUid.get(d.uid).push(d);
+  }
   const yesterday = shiftDate(state.today, -1);
-  const yMine = state.decisions.find((d) => d.date === yesterday && d.uid === myUid());
+  const yUnrated = state.decisions.filter((d) => d.date === yesterday && d.uid === myUid() && d.rating == null).sort(byTime);
 
   const now = new Date();
   const md = now.toLocaleDateString("zh-CN", { timeZone: TIMEZONE, month: "long", day: "numeric" });
@@ -74,22 +87,26 @@ export function renderToday() {
   $("#today-date").textContent = `${md} · ${wd}`;
 
   let html = myBlock(mine);
-  html += others.length ? others.map(otherBlock).join("") : otherBlock(null);
-  if (yMine && yMine.rating == null) {
-    html += `<div class="rate-row yesterday" style="padding-left: 0">
-      <span class="label">昨天的 <b>${esc(yMine.foodName)}</b> 好吃吗？</span>${rateButtons(yMine)}</div>`;
-  }
+  html += othersByUid.size
+    ? [...othersByUid].map(([uid, picks]) => otherBlock(uid, picks)).join("")
+    : otherBlock(null, []);
+  html += yUnrated.map((d) => `<div class="rate-row yesterday">
+      <span class="label">昨天的 <b>${esc(d.foodName)}</b> 好吃吗？</span>${rateButtons(d)}</div>`).join("");
   el.innerHTML = html;
 }
 
 // ───────────── 食物列表 ─────────────
+// 每个食物最后一次被吃：{ date, who[], before }。before = 今天之前最后一次，用来排序——
+// 这样今天选了某样，它不会立刻跳到列表底部（多选时手指下面的卡片突然换掉，容易点错）
 function lastEatenByFood() {
   const m = new Map();
   for (const d of state.decisions) {
     if (d.date > state.today) continue;
-    const cur = m.get(d.foodId);
-    if (!cur || d.date > cur.date) m.set(d.foodId, { date: d.date, who: [whoLabel(d)] });
-    else if (d.date === cur.date && !cur.who.includes(whoLabel(d))) cur.who.push(whoLabel(d));
+    let cur = m.get(d.foodId);
+    if (!cur) m.set(d.foodId, cur = { date: d.date, who: [], before: null });
+    if (d.date > cur.date) { cur.date = d.date; cur.who = []; }
+    if (d.date === cur.date && !cur.who.includes(whoLabel(d))) cur.who.push(whoLabel(d));
+    if (d.date < state.today && (!cur.before || d.date > cur.before)) cur.before = d.date;
   }
   return m;
 }
@@ -121,16 +138,20 @@ export function renderFoods() {
   tgl.innerHTML = `${state.showInactive ? icon.eye() : icon.eyeOff()}已下架`;
 
   const last = lastEatenByFood();
-  const mine = state.decisions.find((d) => d.date === state.today && d.uid === myUid());
+  const mine = new Set(state.decisions.filter((d) => d.date === state.today && d.uid === myUid()).map((d) => d.foodId));
   const rows = state.foods
     .filter((f) => f.placeId === place.id && (state.showInactive || f.active !== false))
     .map((f) => {
       const l = last.get(f.id);
-      return { f, l, ago: l ? daysBetween(l.date, state.today) : Infinity };
+      return {
+        f, l,
+        ago: l ? daysBetween(l.date, state.today) : Infinity,
+        sortAgo: l?.before ? daysBetween(l.before, state.today) : Infinity,
+      };
     })
     // 上架的在前；最久没吃 / 没吃过的排前面，正对"总吃昨天那个"
     .sort((a, b) => (a.f.active === false) - (b.f.active === false)
-      || (b.ago - a.ago)
+      || (b.sortAgo - a.sortAgo)
       || (a.f.shop ?? "").localeCompare(b.f.shop ?? "", "zh")
       || a.f.name.localeCompare(b.f.name, "zh"));
 
@@ -141,7 +162,7 @@ export function renderFoods() {
 
   box.innerHTML = rows.map(({ f, l, ago }) => {
     const inactive = f.active === false;
-    const isMine = mine?.foodId === f.id;
+    const isMine = mine.has(f.id);
     const cls = [
       "food",
       !inactive && !isMine && ago >= 1 && ago <= GREY_DAYS ? "recent" : "",
@@ -150,7 +171,8 @@ export function renderFoods() {
     const tags = (f.tags || []).map((t) => `<span class="tag">${esc(t)}</span>`).join("");
     const extra = tags || f.note
       ? `<div class="food-extra">${tags}${f.note ? `<span class="food-note">${esc(f.note)}</span>` : ""}</div>` : "";
-    const action = isMine ? `<span class="badge-ok">${icon.check()}今晚就它</span>`
+    // 已选的再点一下就取消（多选）
+    const action = isMine ? `<button class="badge-ok" data-unpick="${esc(f.id)}" aria-pressed="true" aria-label="已选 ${esc(f.name)}，点一下取消">${icon.check()}已选</button>`
       : inactive ? `<span class="food-off">已下架</span>`
       : `<button class="btn-pick" data-pick="${esc(f.id)}">吃这个</button>`;
     return `<article class="${cls}">

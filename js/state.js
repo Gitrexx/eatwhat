@@ -1,5 +1,6 @@
 // 全局状态：Firestore 推来的数据 + 界面状态。所有模块共用这一个对象。
 import { todayStr } from "./utils.js";
+import { MEMBERS } from "../config.js";
 
 export const state = {
   user: null,
@@ -24,4 +25,16 @@ export function resetState(user) {
 export const myUid = () => state.user?.uid;
 export const placeById = (id) => state.places.find((p) => p.id === id);
 export const foodById = (id) => state.foods.find((f) => f.id === id);
-export const whoLabel = (d) => (d.uid === myUid() ? "你" : (d.name || "TA"));
+
+// config.js 里配了 UID 的人：{ name, idx }（idx 决定头像颜色）；没配就是 null
+export function memberOf(uid) {
+  const idx = MEMBERS.findIndex((m) => m.uid && m.uid === uid);
+  return idx >= 0 ? { name: MEMBERS[idx].name, idx } : null;
+}
+// 对方：只有两个人，自己配上了就能推出对方是谁（对方今天还没选的时候也能显示名字）
+export function otherMember() {
+  if (!memberOf(myUid())) return null;
+  const idx = MEMBERS.findIndex((m) => m.uid && m.uid !== myUid());
+  return idx >= 0 ? { name: MEMBERS[idx].name, idx } : null;
+}
+export const whoLabel = (d) => memberOf(d.uid)?.name ?? (d.uid === myUid() ? "你" : (d.name || "TA"));

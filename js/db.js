@@ -42,11 +42,12 @@ export function startListeners(onChange, onError) {
 export function stopListeners() { unsubs.forEach((u) => u()); unsubs = []; }
 
 // ───────────── decisions ─────────────
-// 文档 ID = 日期_uid：每人每天一条，重新选就覆盖自己的那条，碰不到对方的
+// 文档 ID = 日期_uid_foodId：每人每天可以选好几样，每样一条（各自打分、各自撤销），碰不到对方的。
+// 多选之前的旧记录 ID 是 日期_uid，照样能读、能打分、能删。
 export function saveDecision(food) {
   const u = state.user;
   const date = todayStr();
-  return setDoc(doc(db, "decisions", `${date}_${u.uid}`), {
+  return setDoc(doc(db, "decisions", `${date}_${u.uid}_${food.id}`), {
     date,
     uid: u.uid,
     name: (u.displayName || u.email.split("@")[0]).slice(0, 50),
