@@ -35,7 +35,7 @@
 
 ```
 index.html        页面结构和全部 CSS（<style> 里）
-config.js         Firebase Web 配置 + 常量（时区、变灰天数、历史天数）。公开的，要 push
+config.js         Firebase Web 配置 + 常量（时区、变灰天数、历史天数、两个人的称呼 MEMBERS）。公开的，要 push
 app.js            入口：把模块接起来（登录流程、按钮事件、跨天检查）
 js/firebase.js    初始化 Firebase；SDK 的 CDN 网址只在这里出现，其他模块从这里 import SDK 函数
 js/auth.js        Google 登录 / 登出
@@ -47,6 +47,7 @@ js/layout.js      两种查看方式（列表 / 地图）切换，和地图模�
 js/dialog.js      添加 / 编辑食物弹窗和表单校验
 js/utils.js       小工具：$、esc、日期、价格格式、toast
 js/icons.js       线条 SVG 图标（icon.xxx()），界面里不用 emoji 当图标
+icon-180.png      添加到主屏幕的图标；favicon 是 index.html 里的内联 SVG，两者都和 icons.js 的 bowl 一致
 firestore.rules   安全规则，要手动贴到 Firebase 控制台发布
 README.md         项目介绍（给人看的，不写怎么搭建）
 docs/GUIDE.md     开发与部署指南
@@ -69,7 +70,8 @@ docs/GUIDE.md     开发与部署指南
 - 食物：`shop` = 店名，`name` = 食物名；卡片上食物名是标题，店名在下面一行
 - 地点坐标是 Firestore **geopoint** 字段 `geo`，`db.js` 读取时展开成 `lat` / `lng`
 - 食物不能硬删除，只能 `active: false` 下架，保证历史记录里的 `foodId` 永远有效
-- `decisions` 的文档 ID 是 `YYYY-MM-DD_uid`，存的是选择时的快照（名字、价格），菜单改了不影响历史
+- `decisions` 可以多选：文档 ID 是 `YYYY-MM-DD_uid_foodId`，每人每天每样一条，存的是选择时的快照（名字、价格），菜单改了不影响历史。多选之前的旧记录 ID 是 `YYYY-MM-DD_uid`，代码里按 `date` + `uid` + `foodId` 找记录，不要靠拼 ID 去找
+- 头像上的名字来自 `config.js` 的 `MEMBERS`（按 UID 对应），用 `state.js` 的 `memberOf()` / `whoLabel()`，不要在界面里写死名字
 - "今天"一律用 `todayStr()`（按 `config.js` 的 `TIMEZONE`，新加坡时间），**不要用 `toISOString()` 取日期**，那是 UTC
 - `places` 和 `allowlist` 只能在 Firebase 控制台改，前端只读
 

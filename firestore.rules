@@ -44,14 +44,14 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // ── decisions：文档 ID = YYYY-MM-DD_uid，每人每天一条，只能写自己的 ──
-    function validDecision(docId, d) {
+    // ── decisions：每人每天可以选好几样，一样一条，只能写自己的 ──
+    // 文档 ID = YYYY-MM-DD_uid_foodId；多选之前的旧记录 ID 是 YYYY-MM-DD_uid，只能改（打分）不能再新建
+    function validDecision(d) {
       // shopName 是后加的，旧记录没有它也要能打分，所以只放在 hasOnly 里
       return d.keys().hasOnly(['date', 'uid', 'name', 'foodId', 'foodName', 'shopName', 'placeId', 'placeName', 'price', 'rating', 'decidedAt'])
         && d.keys().hasAll(['date', 'uid', 'name', 'foodId', 'foodName', 'placeId', 'placeName', 'price', 'rating', 'decidedAt'])
         && d.uid == request.auth.uid
         && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && docId == d.date + '_' + request.auth.uid
         && d.name is string && d.name.size() <= 50
         && d.foodId is string
         && exists(/databases/$(database)/documents/foods/$(d.foodId))
@@ -64,9 +64,19 @@ service cloud.firestore {
         && d.decidedAt is timestamp;
     }
 
+    function isDecisionId(docId, d) {
+      return docId == d.date + '_' + request.auth.uid + '_' + d.foodId;
+    }
+    function isLegacyDecisionId(docId, d) {
+      return docId == d.date + '_' + request.auth.uid;
+    }
+
     match /decisions/{docId} {
       allow read: if isUs();
-      allow create, update: if isUs() && validDecision(docId, request.resource.data);
+      allow create: if isUs() && validDecision(request.resource.data)
+        && isDecisionId(docId, request.resource.data);
+      allow update: if isUs() && validDecision(request.resource.data)
+        && (isDecisionId(docId, request.resource.data) || isLegacyDecisionId(docId, request.resource.data));
       allow delete: if isUs() && resource.data.uid == request.auth.uid;
     }
   }
