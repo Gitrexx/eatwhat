@@ -68,7 +68,7 @@ docs/GUIDE.md     开发与部署指南
 
 - 给 `foods` 或 `decisions` 加/改字段时，**必须同步改 `firestore.rules`** 里对应的 `hasOnly` / `hasAll` 和类型校验，否则写入会被拒绝（`permission-denied`）。然后提醒用户把新规则贴到控制台发布
 - 新加的字段如果旧文档里没有，只放进 `hasOnly`，不要放进 `hasAll`，并且在规则里写成"不存在或者合法"，否则旧数据无法更新（参考 `decisions.shopName`）
-- 食物：`shop` = 店名，`name` = 食物名；卡片上食物名是标题，店名在下面一行
+- 食物：`shop` = 店名，`name` = 食物名；列表按 `shop` 分组（店名是分组标题，卡片里不再重复），卡片上食物名是标题。分组靠店名一字不差，所以添加食物时用 datalist 提示已有店名
 - 地点坐标是 Firestore **geopoint** 字段 `geo`，`db.js` 读取时展开成 `lat` / `lng`
 - 食物不能硬删除，只能 `active: false` 下架，保证历史记录里的 `foodId` 永远有效
 - `decisions` 可以多选：文档 ID 是 `YYYY-MM-DD_uid_foodId`，每人每天每样一条，存的是选择时的快照（名字、价格），菜单改了不影响历史。多选之前的旧记录 ID 是 `YYYY-MM-DD_uid`，代码里按 `date` + `uid` + `foodId` 找记录，不要靠拼 ID 去找

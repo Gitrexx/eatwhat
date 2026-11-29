@@ -6,12 +6,21 @@ import { saveFood } from "./db.js";
 const form = $("#food-form");
 const dialog = $("#food-dialog");
 
-export function openFoodDialog(food) {
+// 店名输入框的候选：这个地点已有的店（分组靠店名一字不差，选现成的不容易打错）
+function fillShopOptions(placeId) {
+  const shops = [...new Set(state.foods.filter((f) => f.placeId === placeId && f.shop).map((f) => f.shop))]
+    .sort((a, b) => a.localeCompare(b, "zh"));
+  $("#shop-options").innerHTML = shops.map((s) => `<option value="${esc(s)}"></option>`).join("");
+}
+
+// food 为空就是新建；prefill.shop：从店分组标题上的 ＋ 进来时预填店名
+export function openFoodDialog(food, prefill = {}) {
   state.editingFoodId = food?.id ?? null;
   const el = form.elements;
   el.placeId.innerHTML = state.places.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
   el.placeId.value = food?.placeId ?? state.selectedPlaceId ?? state.places[0]?.id ?? "";
-  el.shop.value = food?.shop ?? "";
+  el.shop.value = food?.shop ?? prefill.shop ?? "";
+  fillShopOptions(el.placeId.value);
   el.name.value = food?.name ?? "";
   el.price.value = food?.price ?? "";
   el.tags.value = (food?.tags ?? []).join(", ");
@@ -70,4 +79,5 @@ export function initFoodDialog() {
     if (existing) submit(existing.active === false);
   });
   $("#btn-dialog-cancel").addEventListener("click", () => dialog.close());
+  form.elements.placeId.addEventListener("change", (e) => fillShopOptions(e.target.value));
 }

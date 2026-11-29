@@ -150,10 +150,9 @@ export function renderFoods() {
         sortAgo: l?.before ? daysBetween(l.before, state.today) : Infinity,
       };
     })
-    // 上架的在前；最久没吃 / 没吃过的排前面，正对"总吃昨天那个"
+    // 店里面：上架的在前；最久没吃 / 没吃过的排前面，正对"总吃昨天那个"
     .sort((a, b) => (a.f.active === false) - (b.f.active === false)
       || (b.sortAgo - a.sortAgo)
-      || (a.f.shop ?? "").localeCompare(b.f.shop ?? "", "zh")
       || a.f.name.localeCompare(b.f.name, "zh"));
 
   if (!rows.length) {
@@ -161,34 +160,53 @@ export function renderFoods() {
     return;
   }
 
-  box.innerHTML = rows.map(({ f, l, ago }) => {
-    const inactive = f.active === false;
-    const isMine = mine.has(f.id);
-    const cls = [
-      "food",
-      !inactive && !isMine && ago >= 1 && ago <= GREY_DAYS ? "recent" : "",
-      inactive ? "inactive" : "",
-    ].join(" ");
-    const tags = (f.tags || []).map((t) => `<span class="tag">${esc(t)}</span>`).join("");
-    const extra = tags || f.note
-      ? `<div class="food-extra">${tags}${f.note ? `<span class="food-note">${esc(f.note)}</span>` : ""}</div>` : "";
-    // 已选的再点一下就取消（多选）
-    const action = isMine ? `<button class="badge-ok" data-unpick="${esc(f.id)}" aria-pressed="true" aria-label="已选 ${esc(f.name)}，点一下取消">${icon.check()}已选</button>`
-      : inactive ? `<span class="food-off">已下架</span>`
-      : `<button class="btn-pick" data-pick="${esc(f.id)}">吃这个</button>`;
-    return `<article class="${cls}">
-      <div class="food-top">
-        <div class="food-main">
-          <div class="food-title"><span class="food-name">${esc(f.name)}</span>${f.price != null ? `<span class="food-price">${fmtPrice(f.price)}</span>` : ""}</div>
-          ${f.shop ? `<span class="food-shop">${icon.shop()}${esc(f.shop)}</span>` : ""}
-          ${extra}
-        </div>
-        <button class="icon-btn" data-edit="${esc(f.id)}" aria-label="编辑 ${esc(f.name)}">${icon.edit()}</button>
+  // 按店名分组。店的顺序看店里"最久没吃"的那样（只算上架的），全是下架的店放最后
+  const groups = new Map();
+  for (const r of rows) {
+    const shop = (r.f.shop ?? "").trim() || "其他";
+    if (!groups.has(shop)) groups.set(shop, []);
+    groups.get(shop).push(r);
+  }
+  const groupAgo = (rs) => Math.max(-1, ...rs.filter((r) => r.f.active !== false).map((r) => r.sortAgo));
+  const ordered = [...groups].sort(([sa, ra], [sb, rb]) => groupAgo(rb) - groupAgo(ra) || sa.localeCompare(sb, "zh"));
+
+  box.innerHTML = ordered.map(([shop, rs]) => `<section class="shop-group" aria-label="${esc(shop)}">
+    <div class="shop-head">
+      <span class="shop-name">${icon.shop(16)}<span>${esc(shop)}</span></span>
+      <span class="shop-count">${rs.length} 样</span>
+      <button class="shop-add" data-add-shop="${esc(shop === "其他" ? "" : shop)}" aria-label="在 ${esc(shop)} 加食物">${icon.plus(18)}</button>
+    </div>
+    ${rs.map((r) => foodCard(r, mine)).join("")}
+  </section>`).join("");
+}
+
+// 一张食物卡片。店名已经在分组标题上，卡片里不再重复
+function foodCard({ f, l, ago }, mine) {
+  const inactive = f.active === false;
+  const isMine = mine.has(f.id);
+  const cls = [
+    "food",
+    !inactive && !isMine && ago >= 1 && ago <= GREY_DAYS ? "recent" : "",
+    inactive ? "inactive" : "",
+  ].join(" ");
+  const tags = (f.tags || []).map((t) => `<span class="tag">${esc(t)}</span>`).join("");
+  const extra = tags || f.note
+    ? `<div class="food-extra">${tags}${f.note ? `<span class="food-note">${esc(f.note)}</span>` : ""}</div>` : "";
+  // 已选的再点一下就取消（多选）
+  const action = isMine ? `<button class="badge-ok" data-unpick="${esc(f.id)}" aria-pressed="true" aria-label="已选 ${esc(f.name)}，点一下取消">${icon.check()}已选</button>`
+    : inactive ? `<span class="food-off">已下架</span>`
+    : `<button class="btn-pick" data-pick="${esc(f.id)}">吃这个</button>`;
+  return `<article class="${cls}">
+    <div class="food-top">
+      <div class="food-main">
+        <div class="food-title"><span class="food-name">${esc(f.name)}</span>${f.price != null ? `<span class="food-price">${fmtPrice(f.price)}</span>` : ""}</div>
+        ${extra}
       </div>
-      <div class="food-bottom">
-        <span class="last-pill ${!l || ago >= LONG_DAYS ? "long" : ""}">${icon.clock()}${esc(lastLabel(l, ago))}</span>
-        ${action}
-      </div>
-    </article>`;
-  }).join("");
+      <button class="icon-btn" data-edit="${esc(f.id)}" aria-label="编辑 ${esc(f.name)}">${icon.edit()}</button>
+    </div>
+    <div class="food-bottom">
+      <span class="last-pill ${!l || ago >= LONG_DAYS ? "long" : ""}">${icon.clock()}${esc(lastLabel(l, ago))}</span>
+      ${action}
+    </div>
+  </article>`;
 }

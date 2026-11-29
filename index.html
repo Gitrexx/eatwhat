@@ -145,7 +145,15 @@
     .foods-head h2 { font-size: 20px; font-weight: 700; }
     .foods-head span { font-size: 12px; color: var(--muted); }
     #food-actions { display: flex; align-items: center; gap: 8px; }
-    #foods { display: flex; flex-direction: column; gap: 10px; }
+    #foods { display: flex; flex-direction: column; gap: 20px; }
+    /* 按店分组：标题 + 下面这家店的食物卡片 */
+    .shop-group { display: flex; flex-direction: column; gap: 10px; }
+    .shop-head { display: flex; align-items: center; gap: 8px; padding-left: 4px; margin-bottom: -4px; }
+    .shop-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 15px; font-weight: 700; color: var(--ink-2); }
+    .shop-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .shop-count { font-size: 12px; color: var(--muted); flex-shrink: 0; }
+    .shop-add { margin-left: auto; width: 44px; height: 44px; border-radius: 22px; color: var(--muted);
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .hint { color: var(--muted); text-align: center; padding: 28px 8px; font-size: 14px; }
 
     .food { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 14px 10px 14px 16px;
@@ -157,7 +165,6 @@
     .food-title { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
     .food-name { font-size: 17px; font-weight: 700; }
     .food-price { font-size: 14px; font-weight: 500; color: var(--ink-2); }
-    .food-shop { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
     .food-extra { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 3px; }
     .tag { font-size: 12px; background: var(--soft); color: var(--soft-ink); border-radius: 6px; padding: 1px 7px; }
     .food-note { font-size: 13px; color: var(--muted); }
@@ -262,7 +269,7 @@
       <div class="foods-head">
         <div>
           <h2 id="foods-title">选一个地点</h2>
-          <span id="foods-sub" hidden>按多久没吃排序</span>
+          <span id="foods-sub" hidden>按店分组 · 久没吃的排前面</span>
         </div>
         <div id="food-actions" hidden>
           <button id="btn-inactive" class="btn-pill" aria-pressed="false"></button>
@@ -287,7 +294,8 @@
     <form id="food-form" class="form">
       <h3 id="dialog-title">添加食物</h3>
       <label>地点 <select name="placeId" required></select></label>
-      <label>店名 <input name="shop" required maxlength="50" placeholder="例如：老王面馆"></label>
+      <label>店名 <input name="shop" required maxlength="50" list="shop-options" autocomplete="off" placeholder="例如：老王面馆"></label>
+      <datalist id="shop-options"></datalist>   <!-- 这个地点已有的店名，免得打错字分成两组 -->
       <label>食物 <input name="name" required maxlength="50" placeholder="例如：叻沙"></label>
       <label>价格 (S$) <input name="price" type="number" min="0" max="9999" step="0.01" inputmode="decimal" placeholder="可不填"></label>
       <label>标签 <input name="tags" placeholder="用逗号分隔，例如：辣, 汤"></label>
