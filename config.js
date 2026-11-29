@@ -20,6 +20,6 @@ export const HISTORY_DAYS = 60;
 // UID 不是秘密（安全靠 firestore.rules），可以 push。没填或者对不上时，头像显示「你」/「TA」。
 // 第一个人用红色头像，第二个人用黄色头像。
 export const MEMBERS = [
-  { uid: "", name: "Rex" },
-  { uid: "", name: "Tian" },
+  { uid: "tCZbnITEqjUkhTXNBko935YQHIT2", name: "Rex" },
+  { uid: "KkvWRAWosoUKmSTqI2SKYREBWis1", name: "Tian" },
 ];
