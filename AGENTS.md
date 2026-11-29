@@ -45,6 +45,7 @@ js/render.js      把 state 画成 HTML，只读 state，不写数据库
 js/map.js         Leaflet 地图和标记（L 是 index.html 里加载的全局变量）
 js/layout.js      两种查看方式（列表 / 地图）切换，和地图模式的底部弹窗
 js/dialog.js      添加 / 编辑食物弹窗和表单校验
+js/pickdialog.js  点「吃这个」后的确认弹窗（可选填备注 decisions.note）
 js/utils.js       小工具：$、esc、日期、价格格式、toast
 js/icons.js       线条 SVG 图标（icon.xxx()），界面里不用 emoji 当图标
 icon-180.png      添加到主屏幕的图标；favicon 是 index.html 里的内联 SVG，两者都和 icons.js 的 bowl 一致
@@ -71,6 +72,7 @@ docs/GUIDE.md     开发与部署指南
 - 地点坐标是 Firestore **geopoint** 字段 `geo`，`db.js` 读取时展开成 `lat` / `lng`
 - 食物不能硬删除，只能 `active: false` 下架，保证历史记录里的 `foodId` 永远有效
 - `decisions` 可以多选：文档 ID 是 `YYYY-MM-DD_uid_foodId`，每人每天每样一条，存的是选择时的快照（名字、价格），菜单改了不影响历史。多选之前的旧记录 ID 是 `YYYY-MM-DD_uid`，代码里按 `date` + `uid` + `foodId` 找记录，不要靠拼 ID 去找
+- `decisions.note` 是选的时候的备注（≤100 字），后加的字段，旧记录没有；和 `foods.note`（菜单上的备注）不是一回事
 - 头像上的名字来自 `config.js` 的 `MEMBERS`（按 UID 对应），用 `state.js` 的 `memberOf()` / `whoLabel()`，不要在界面里写死名字
 - "今天"一律用 `todayStr()`（按 `config.js` 的 `TIMEZONE`，新加坡时间），**不要用 `toISOString()` 取日期**，那是 UTC
 - `places` 和 `allowlist` 只能在 Firebase 控制台改，前端只读

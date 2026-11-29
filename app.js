@@ -1,12 +1,13 @@
 // 入口：把各个模块接起来——登录流程、切换页面、按钮事件、跨天检查。
 // 具体逻辑都在 js/ 下面，这里只负责"什么时候调用谁"。
 import { onUserChanged, login, logout } from "./js/auth.js";
-import { startListeners, stopListeners, saveDecision, setRating, deleteDecision } from "./js/db.js";
+import { startListeners, stopListeners, setRating, deleteDecision } from "./js/db.js";
 import { state, resetState, foodById, placeById, myUid } from "./js/state.js";
 import { $, todayStr, toast } from "./js/utils.js";
 import { renderMapMarkers, resetMapFit, refreshMapSize } from "./js/map.js";
 import { renderStaticIcons, renderChips, renderToday, renderFoods } from "./js/render.js";
 import { openFoodDialog, initFoodDialog } from "./js/dialog.js";
+import { openPickDialog, initPickDialog } from "./js/pickdialog.js";
 import { loadViewMode, applyViewMode, setViewMode, openPlaceSheet, initPlaceSheet } from "./js/layout.js";
 
 // ───────────────────────── views ─────────────────────────
@@ -106,23 +107,22 @@ $("#foods").addEventListener("click", async (e) => {
   const unpick = e.target.closest("[data-unpick]");
   const btn = pick || unpick;
   if (!btn) return;
-  // 多选：「吃这个」加一样，「已选」再点一下取消。选完不关弹窗、不滚动，方便接着加
+  // 多选：「吃这个」弹出确认（可写备注）加一样，「已选」再点一下取消。选完不关底部弹窗、不滚动，方便接着加
   const f = foodById(btn.dataset.pick || btn.dataset.unpick);
-  if (!f || (pick && f.active === false)) return;
+  if (!f) return;
+  if (pick) {
+    if (f.active !== false) openPickDialog(f);
+    return;
+  }
   btn.disabled = true;   // 防止连点；列表会随数据更新整块重画
   try {
-    if (pick) {
-      await saveDecision(f);
-      toast(`今晚吃：${f.name}`);
-    } else {
-      // 旧记录（多选之前，ID 是 日期_uid）也是按 foodId 找，一起能删
-      const ds = state.decisions.filter((d) => d.date === state.today && d.uid === myUid() && d.foodId === f.id);
-      await Promise.all(ds.map((d) => deleteDecision(d.id)));
-      toast(`不吃 ${f.name} 了`);
-    }
+    // 旧记录（多选之前，ID 是 日期_uid）也是按 foodId 找，一起能删
+    const ds = state.decisions.filter((d) => d.date === state.today && d.uid === myUid() && d.foodId === f.id);
+    await Promise.all(ds.map((d) => deleteDecision(d.id)));
+    toast(`不吃 ${f.name} 了`);
   } catch (err) {
     btn.disabled = false;
-    toast(`保存失败：${err.message}`);
+    toast(`操作失败：${err.message}`);
   }
 });
 
@@ -150,4 +150,5 @@ $("#btn-add").addEventListener("click", () => openFoodDialog(null));
 loadViewMode();
 renderStaticIcons();
 initFoodDialog();
+initPickDialog();
 initPlaceSheet();
