@@ -103,6 +103,8 @@ $("#place-chips").addEventListener("click", (e) => {
 $("#foods").addEventListener("click", async (e) => {
   const edit = e.target.closest("[data-edit]");
   if (edit) { openFoodDialog(foodById(edit.dataset.edit)); return; }
+  const addShop = e.target.closest("[data-add-shop]");
+  if (addShop) { openFoodDialog(null, { shop: addShop.dataset.addShop }); return; }
   const pick = e.target.closest("[data-pick]");
   const unpick = e.target.closest("[data-unpick]");
   const btn = pick || unpick;
