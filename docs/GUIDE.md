@@ -111,7 +111,8 @@ python3 -m http.server 8000
 6. 选定后在顶部给自己的每一样打分（好吃 / 不好吃）；昨天的还没打分，会提示你补一下
 7. 顶部每一样右边的 ✕ 取消那一样（整条记录删掉，对方的回应也跟着没了），只改自己的，不影响对方
 8. 今天选的不会改变列表顺序（排序只看今天之前的记录），免得卡片在手指下面跳走
-9. 卡片右上角的铅笔编辑食物；「下架」是软删除，点列表右上角的「已下架」开关可以找回来
+9. 店有自己的点单网页的话，添加 / 编辑食物时填「点单链接」（没有 `https://` 会自动补上）。链接是整家店共用的：存在这家店每样食物上，保存时同一地点同名店的其他食物会一起改。填了之后店名旁边出现「点单」按钮，点了开新页面
+10. 卡片右上角的铅笔编辑食物；「下架」是软删除，点列表右上角的「已下架」开关可以找回来
 
 ---
 
@@ -121,7 +122,7 @@ python3 -m http.server 8000
 allowlist/{email}            （只能在控制台改）
 places/{placeId}             name, geo, order               （只能在控制台改）
 foods/{foodId}               placeId, shop(店名), name(食物), price|null, tags[], note,
-                             active, updatedAt, updatedBy
+                             active, orderUrl (店的点单链接，http(s) 或空，整家店一致), updatedAt, updatedBy
 decisions/{YYYY-MM-DD}_{uid}_{foodId}
                              date, uid, name,
                              foodId, foodName, shopName, placeId, placeName, price,   ← 选择时的快照
@@ -137,7 +138,7 @@ decisions/{YYYY-MM-DD}_{uid}_{foodId}
 ## 安全说明
 
 - `config.js` 里的 `apiKey` 本来就是公开的，安全靠 `firestore.rules`：必须是 Google 登录、邮箱已验证、而且邮箱在 `allowlist` 里，才能读写任何东西
-- 规则还做了字段校验：每个人只能写/删自己的 `decisions`（唯一例外：可以改对方记录里的 `reaction` 这一个字段），`foods` 只能改不能删
+- 规则还做了字段校验：每个人只能写/删自己的 `decisions`（唯一例外：可以改对方记录里的 `reaction` 这一个字段），`foods` 只能改不能删；`orderUrl` 只收 `http(s)://` 链接（挡住 `javascript:` 之类），前端显示前也会再检查一遍（`safeUrl()`）
 - **建议发布规则后在控制台的 Rules Playground 里试几下**：用不在白名单里的邮箱模拟读取 `foods`，应该被拒绝；用你的邮箱写别人 uid 的 `decisions`，也应该被拒绝
 - 可选加固：在 Google Cloud Console → APIs & Services → Credentials 里，把这个 API key 限制为 HTTP referrer `https://<用户名>.github.io/*` 和 `http://localhost:8000/*`
 

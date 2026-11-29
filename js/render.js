@@ -1,7 +1,7 @@
 // 把 state 画成 HTML：今天的选择、地点切换、食物列表。只读 state，不写数据库。
 import { TIMEZONE, GREY_DAYS } from "../config.js";
-import { state, myUid, placeById, whoLabel, memberOf, otherMember } from "./state.js";
-import { $, esc, shiftDate, daysBetween, fmtPrice } from "./utils.js";
+import { state, myUid, placeById, whoLabel, memberOf, otherMember, shopOrderUrl } from "./state.js";
+import { $, esc, shiftDate, daysBetween, fmtPrice, safeUrl } from "./utils.js";
 import { icon } from "./icons.js";
 import { isCollapsed } from "./collapse.js";
 
@@ -191,14 +191,19 @@ export function renderFoods() {
     const collapsed = isCollapsed(place.id, shop);
     // 收起来的店里有自己今天选的，标题上提示一下，免得忘了
     const picked = collapsed ? rs.filter((r) => mine.has(r.f.id)).length : 0;
+    const url = safeUrl(shopOrderUrl(place.id, rs[0].f.shop));
+    // 店自己的点单页面，开新页面（主屏幕 app 里会跳到浏览器）
+    const order = url ? `<a class="shop-order" href="${esc(url)}" target="_blank" rel="noopener noreferrer"
+        aria-label="打开 ${esc(shop)} 的点单页面">${icon.external()}<span class="lbl">点单</span></a>` : "";
     return `<section class="shop-group${collapsed ? " collapsed" : ""}" aria-label="${esc(shop)}">
     <div class="shop-head">
       <button class="shop-toggle" data-toggle-shop="${esc(shop)}" aria-expanded="${!collapsed}">
         <span class="chev">${icon.chevron()}</span>
         <span class="shop-name">${icon.shop(16)}<span>${esc(shop)}</span></span>
         <span class="shop-count">${rs.length} 样</span>
-        ${picked ? `<span class="shop-picked">${icon.check(13)}已选 ${picked}</span>` : ""}
+        ${picked ? `<span class="shop-picked">${icon.check(13)}<span class="sr-only">已选</span>${picked}</span>` : ""}
       </button>
+      ${order}
       <button class="shop-add" data-add-shop="${esc(shop === "其他" ? "" : shop)}" aria-label="在 ${esc(shop)} 加食物">${icon.plus(18)}</button>
     </div>
     ${collapsed ? "" : rs.map((r) => foodCard(r, mine)).join("")}

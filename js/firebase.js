@@ -14,5 +14,5 @@ export {
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 export {
   collection, doc, query, where, onSnapshot,
-  addDoc, setDoc, updateDoc, deleteDoc, serverTimestamp,
+  addDoc, setDoc, updateDoc, deleteDoc, serverTimestamp, writeBatch,
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";

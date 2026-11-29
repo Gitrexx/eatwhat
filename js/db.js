@@ -1,7 +1,7 @@
 // 所有 Firestore 读写都在这里。字段要和 firestore.rules 里的 hasOnly / hasAll 对得上。
 import {
   db, collection, doc, query, where, onSnapshot,
-  addDoc, setDoc, updateDoc, deleteDoc, serverTimestamp,
+  setDoc, updateDoc, deleteDoc, serverTimestamp, writeBatch,
 } from "./firebase.js";
 import { HISTORY_DAYS } from "../config.js";
 import { state, placeById } from "./state.js";
@@ -75,8 +75,18 @@ export const setReaction = (decisionId, reaction) =>
 export const deleteDecision = (decisionId) => deleteDoc(doc(db, "decisions", decisionId));
 
 // ───────────── foods ─────────────
-// fields: { placeId, shop, name, price, tags, note, active }；id 为空就是新建
+// fields: { placeId, shop, name, price, tags, note, active, orderUrl }；id 为空就是新建
+// 点单链接是整家店共用的，但没有单独的"店"集合，链接存在每样食物上。
+// 所以保存时把同一地点、同名店的其他食物也改成同一个链接（一个 batch，要么全成要么全不成），保证一家店只有一个链接
 export function saveFood(id, fields) {
-  const data = { ...fields, updatedAt: serverTimestamp(), updatedBy: state.user.uid };
-  return id ? setDoc(doc(db, "foods", id), data) : addDoc(collection(db, "foods"), data);
+  const meta = { updatedAt: serverTimestamp(), updatedBy: state.user.uid };
+  const ref = id ? doc(db, "foods", id) : doc(collection(db, "foods"));
+  const batch = writeBatch(db);
+  batch.set(ref, { ...fields, ...meta });
+  for (const f of state.foods) {
+    if (f.id !== ref.id && f.placeId === fields.placeId && f.shop === fields.shop && (f.orderUrl ?? "") !== fields.orderUrl) {
+      batch.update(doc(db, "foods", f.id), { orderUrl: fields.orderUrl, ...meta });
+    }
+  }
+  return batch.commit();
 }
