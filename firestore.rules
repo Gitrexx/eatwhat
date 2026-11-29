@@ -24,7 +24,8 @@ service cloud.firestore {
 
     // ── foods：两个人都能增、改；不能硬删除（用 active=false 下架）──
     function validFood(d) {
-      return d.keys().hasOnly(['placeId', 'shop', 'name', 'price', 'tags', 'note', 'active', 'updatedAt', 'updatedBy'])
+      // orderUrl 是后加的（店的点单链接），旧食物没有，所以只放在 hasOnly 里
+      return d.keys().hasOnly(['placeId', 'shop', 'name', 'price', 'tags', 'note', 'active', 'orderUrl', 'updatedAt', 'updatedBy'])
         && d.keys().hasAll(['placeId', 'shop', 'name', 'price', 'tags', 'note', 'active', 'updatedAt', 'updatedBy'])
         && d.placeId is string
         && exists(/databases/$(database)/documents/places/$(d.placeId))
@@ -34,6 +35,9 @@ service cloud.firestore {
         && d.tags is list && d.tags.size() <= 10
         && d.note is string && d.note.size() <= 200
         && d.active is bool
+        // 只收 http(s) 链接，挡住 javascript: 之类
+        && (!('orderUrl' in d) || (d.orderUrl is string && d.orderUrl.size() <= 500
+            && (d.orderUrl == '' || d.orderUrl.matches('https?://[^\\s]+'))))
         && d.updatedAt == request.time
         && d.updatedBy == request.auth.uid;
     }

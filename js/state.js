@@ -26,6 +26,9 @@ export function resetState(user) {
 export const myUid = () => state.user?.uid;
 export const placeById = (id) => state.places.find((p) => p.id === id);
 export const foodById = (id) => state.foods.find((f) => f.id === id);
+// 一家店的点单链接（存在这家店每样食物上，保存时会保持一致；旧食物可能没有，取第一个非空的）
+export const shopOrderUrl = (placeId, shop) =>
+  state.foods.find((f) => f.placeId === placeId && f.shop === shop && f.orderUrl)?.orderUrl ?? "";
 
 // config.js 里配了 UID 的人：{ name, idx }（idx 决定头像颜色）；没配就是 null
 export function memberOf(uid) {

@@ -13,6 +13,16 @@ const ymdToUTC = (s) => { const [y, m, d] = s.split("-").map(Number); return Dat
 export const shiftDate = (s, n) => new Date(ymdToUTC(s) + n * 86400000).toISOString().slice(0, 10);
 export const daysBetween = (a, b) => Math.round((ymdToUTC(b) - ymdToUTC(a)) / 86400000);
 
+// 只认 http(s) 链接，其他（javascript: 之类）一律当没有，防止数据里混进能执行代码的链接
+export function safeUrl(s) {
+  try {
+    const u = new URL(String(s ?? ""));
+    return u.protocol === "https:" || u.protocol === "http:" ? u.href : "";
+  } catch {
+    return "";
+  }
+}
+
 export const fmtPrice = (p) => (typeof p === "number" ? `S$${Number.isInteger(p) ? p : p.toFixed(2)}` : "");
 
 let toastTimer;

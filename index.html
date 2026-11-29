@@ -153,19 +153,30 @@
     #foods { display: flex; flex-direction: column; gap: 20px; }
     /* 按店分组：标题 + 下面这家店的食物卡片 */
     .shop-group { display: flex; flex-direction: column; gap: 10px; }
-    .shop-head { display: flex; align-items: center; gap: 4px; margin-bottom: -4px; }
+    .shop-head { display: flex; align-items: center; gap: 4px; margin-bottom: -4px; container-type: inline-size; }
+    /* 很窄的屏幕（iPhone SE 这种）：店名优先，点单只留图标，数量藏起来 */
+    @container (max-width: 320px) {
+      .shop-count { display: none; }
+      .shop-order { width: 40px; padding: 0; justify-content: center; }
+      .shop-order .lbl { display: none; }
+    }
     /* 整个标题（箭头 + 店名 + 数量）都能点，点了收起 / 展开这家店 */
     .shop-toggle { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 8px; padding-left: 2px; text-align: left; }
     .chev { display: inline-flex; color: var(--muted); transition: transform .15s; }
     .shop-toggle[aria-expanded="false"] .chev { transform: rotate(-90deg); }
     @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
     .shop-picked { height: 24px; border-radius: 12px; background: var(--ok-bg); color: var(--ok); font-size: 12px; font-weight: 700;
-      padding: 0 8px; display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+      padding: 0 8px; display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .shop-group.collapsed .shop-head { margin-bottom: 0; }
     .shop-group.collapsed + .shop-group.collapsed { margin-top: -12px; }   /* 连着几家收起的店排紧一点，像一个列表 */
     .shop-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 15px; font-weight: 700; color: var(--ink-2); }
     .shop-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .shop-count { font-size: 12px; color: var(--muted); flex-shrink: 0; }
+    .shop-order { height: 40px; padding: 0 12px; border-radius: 20px; border: 1px solid var(--line-2); background: var(--card);
+      color: var(--accent-dark); font-size: 13px; font-weight: 700; text-decoration: none; flex-shrink: 0;
+      display: inline-flex; align-items: center; gap: 5px; }
+    .shop-order:active { background: var(--accent-soft); }
     .shop-add { width: 44px; height: 44px; border-radius: 22px; color: var(--muted);
       display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .hint { color: var(--muted); text-align: center; padding: 28px 8px; font-size: 14px; }
@@ -208,6 +219,7 @@
     /* 选食物弹窗：放在偏上的位置，iOS 键盘弹出来时不会挡住输入框和按钮 */
     #pick-dialog { margin: calc(10vh + env(safe-area-inset-top)) auto auto; }
     .pick-sub { font-size: 13px; color: var(--muted); margin-top: -8px; }
+    .field-hint { font-size: 12px; color: var(--muted); font-weight: 400; }
     .dialog-btns { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
     .spacer { flex: 1; }
 
@@ -314,6 +326,10 @@
       <label>价格 (S$) <input name="price" type="number" min="0" max="9999" step="0.01" inputmode="decimal" placeholder="可不填"></label>
       <label>标签 <input name="tags" placeholder="用逗号分隔，例如：辣, 汤"></label>
       <label>备注 <textarea name="note" maxlength="200" rows="2" placeholder="可不填"></textarea></label>
+      <!-- 不用 type="url"：它要求必须带 https://，粘贴 "xxx.com/order" 会被浏览器拦住；补全和校验在 dialog.js 里做 -->
+      <label>点单链接 <input name="orderUrl" maxlength="500" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false"
+        autocomplete="off" placeholder="可不填，例如 https://…">
+        <span class="field-hint">整家店共用，改了这家店的其他食物也会一起改</span></label>
       <div class="dialog-btns">
         <button type="button" id="btn-toggle-active" class="btn ghost danger">下架</button>
         <span class="spacer"></span>
