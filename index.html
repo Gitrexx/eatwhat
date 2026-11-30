@@ -73,6 +73,13 @@
     .login-card h1 { font-size: 26px; font-weight: 900; letter-spacing: .5px; }
     .login-card p { color: var(--muted); font-size: 14px; }
     .login-card .btn { width: 100%; margin-top: 8px; }
+    /* 启动和登录中都显示这一页：从 Google 登录回来时不会先闪一下登录页 */
+    .loading-box { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+    .loading-box .logo-tile { width: 64px; height: 64px; border-radius: 20px; }
+    .spinner { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--line-2); border-top-color: var(--accent);
+      animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
     .error { color: var(--accent-dark); font-size: 13px; }
     .error:empty { display: none; }
 
@@ -244,7 +251,14 @@
   </style>
 </head>
 <body>
-  <section id="view-loading" class="view center">加载中…</section>
+  <section id="view-loading" class="view center">
+    <div class="loading-box">
+      <div class="logo-tile" data-icon="bowl" data-size="34"></div>
+      <div class="spinner" role="status" aria-label="加载中"></div>
+      <p id="loading-text">加载中…</p>
+      <button id="btn-login-cancel" class="btn ghost" hidden>取消</button>
+    </div>
+  </section>
 
   <section id="view-login" class="view center" hidden>
     <div class="login-card">

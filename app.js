@@ -58,17 +58,35 @@ onUserChanged((user) => {
   listen();
 });
 
+// 点登录后先切到 loading 页：手机上 Google 登录是新标签页 / 全屏弹窗，
+// 登完回到这一页时登录状态还要一会儿才到，不切的话会先看到登录页、以为没登上。
+// 用户直接关掉 Google 页面时，Firebase 要好几秒才发现，所以给一个「取消」。
+let loginAttempt = 0;   // 取消后旧的 login() 才失败，用它丢掉过期的结果
+
+function showLoading(text, cancellable) {
+  $("#loading-text").textContent = text;
+  $("#btn-login-cancel").hidden = !cancellable;
+  showView("loading");
+}
+
 $("#btn-login").addEventListener("click", async () => {
+  const attempt = ++loginAttempt;
   $("#login-error").textContent = "";
+  showLoading("正在登录…", true);
   try {
-    await login();
+    await login();   // 成功后由 onUserChanged 切到 app 页
   } catch (e) {
+    if (attempt !== loginAttempt) return;
+    showView("login");
     if (e.code === "auth/popup-closed-by-user" || e.code === "auth/cancelled-popup-request") return;
     $("#login-error").textContent = e.code === "auth/unauthorized-domain"
       ? "这个域名还没加到 Firebase Auth 的 Authorized domains"
-      : `登录失败：${e.message}`;
+      : e.code === "auth/popup-blocked"
+        ? "登录窗口被浏览器拦住了，请允许弹出窗口后再试"
+        : `登录失败：${e.message}`;
   }
 });
+$("#btn-login-cancel").addEventListener("click", () => { loginAttempt++; showView("login"); });
 $("#btn-logout").addEventListener("click", logout);
 $("#btn-logout-denied").addEventListener("click", logout);
 
