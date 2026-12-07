@@ -4,10 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#FFF5EC">
+  <meta name="theme-color" content="#F4E7D2">
   <title>今晚吃什么</title>
+  <!-- 在页面画出来之前先套上保存的配色，免得先闪一下默认色。完整逻辑（校验、浏览器图标）在 js/theme.js -->
+  <script>try { var t = localStorage.getItem("eatwhat.theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
   <!-- 图标和页面左上角的 logo 一样（js/icons.js 的 bowl）；改 logo 时这里和 icon-180.png 一起改 -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23D2361F'/><g transform='translate(4 4)' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 11h18a9 9 0 0 1-18 0Z'/><path d='M8 3.5c0 1.6 1.2 1.6 1.2 3.5'/><path d='M12 3.5c0 1.6 1.2 1.6 1.2 3.5'/><path d='M16 3.5c0 1.6 1.2 1.6 1.2 3.5'/></g></svg>">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23B9412E'/><g transform='translate(4 4)' fill='none' stroke='%23F4CD84' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 11h18a9 9 0 0 1-18 0Z'/><path d='M8 3.5c0 1.6 1.2 1.6 1.2 3.5'/><path d='M12 3.5c0 1.6 1.2 1.6 1.2 3.5'/><path d='M16 3.5c0 1.6 1.2 1.6 1.2 3.5'/></g></svg>">
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,26 +17,65 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <style>
+    /* 配色：四套，用户在「配色」弹窗里选，存在每台设备的 localStorage（见 js/theme.js）。
+       :root 是默认的「朱砂金辉」；其他配色只覆盖变量。加一套配色：这里加一段 [data-theme]，再在 theme.js 的 THEMES 里登记 */
     :root {
-      --bg: #FFF5EC;          /* 页面底色 */
-      --card: #FFFFFF;
-      --ink: #2B1A14;         /* 主文字 */
-      --ink-2: #4D352C;       /* 次要文字 / 按钮文字 */
+      --bg: #F4E7D2;          /* 页面底色：月绢白 */
+      --card: #FFFCF6;
+      --ink: #4A2D26;         /* 主文字：乌檀褐 */
+      --ink-2: #5E3F36;       /* 次要文字 / 按钮文字 */
       --muted: #7A5A4E;       /* 说明文字 */
-      --line: #F3E1D5;        /* 卡片描边 */
-      --line-2: #EED8CA;      /* 按钮 / 输入框描边 */
-      --divider: #F8EBE2;     /* 卡片内分隔线 */
-      --accent: #D2361F;      /* 主色：辣椒红 */
-      --accent-dark: #A82612;
-      --accent-soft: #FFE3DA;
-      --seg: #F7E4D6;         /* 地点切换底色 */
-      --soft: #FBEDE4;
-      --soft-ink: #6E4B3F;
-      --ok-bg: #DDF5E6;
-      --ok: #146C3A;
-      --ta-bg: #FFE9A8;
-      --ta-ink: #6B4E00;
-      --dot: #E3C9BA;
+      --line: #EAD8BF;        /* 卡片描边 */
+      --line-2: #E0CAAD;      /* 按钮 / 输入框描边 */
+      --divider: #F3E7D6;     /* 卡片内分隔线 */
+      --accent: #B9412E;      /* 主色：朱砂红 */
+      --accent-rgb: 185, 65, 46;   /* 主色的 rgb，给带透明度的阴影用 */
+      --accent-dark: #8F2F20;
+      --accent-soft: #F6DCD2;
+      --gold: #D59B44;        /* 点缀：金箔赭（只做装饰；写字用 --gold-ink，金色上的字对比度不够） */
+      --gold-soft: #F5E1BE;
+      --gold-ink: #7A5216;
+      --danger: #8F2F20;      /* 删除 / 报错 */
+      --seg: #EADBC4;         /* 地点切换底色 */
+      --soft: #F2E4CF;
+      --soft-ink: #6A4A3E;
+      --ok-bg: #E3EDD8;
+      --ok: #3F6B2A;
+      --dot: #D8C0A3;
+      --shadow: 74, 45, 38;   /* 阴影颜色（rgb），配 rgba(var(--shadow), a) */
+      --logo-ink: #F4CD84;    /* logo 里的碗 */
+      --add-bg: var(--ink);   /* 右上角 ＋ 按钮 */
+      --avatar-1-bg: var(--accent-soft);   /* 第一个人的头像；第二个人用点缀色 --gold-soft / --gold-ink */
+      --avatar-1-ink: var(--accent-dark);
+      --map-bg: #EFE3D0;
+      --map-filter: saturate(.65) sepia(.12);   /* 地图降饱和，别抢主色 */
+    }
+    [data-theme="shiliu"] {   /* 石榴绯霞：石榴绯 / 藕荷粉 / 琥珀杏 / 暖绢白。色卡没有深色，文字用配出来的深紫褐 */
+      --bg: #F6E8DB; --card: #FFFBF8; --ink: #3E2329; --ink-2: #5A3A42; --muted: #80606A;
+      --line: #EFD8D0; --line-2: #E6C9C4; --divider: #F5E7E1;
+      --accent: #C84C5A; --accent-rgb: 200, 76, 90; --accent-dark: #A23744; --accent-soft: #F3D7DB;
+      --gold: #DDA36A; --gold-soft: #F6E0C8; --gold-ink: #82511F; --danger: #A23744;
+      --seg: #F0DAD3; --soft: #F4E2DA; --soft-ink: #6E4650; --ok-bg: #E2EEDF; --ok: #3B6B3E; --dot: #E0BEC0;
+      --shadow: 62, 35, 41; --logo-ink: #FBE3C6; --avatar-1-bg: #E9C2C8; --avatar-1-ink: #7E2633;
+      --map-bg: #F2E4DC; --map-filter: saturate(.6) sepia(.1);
+    }
+    [data-theme="baoxiang"] {   /* 宝相青珊：宝相青 / 珊瑚赭 / 鎏金米 / 玄灰蓝。宝相青原色配白字对比度不够，按钮用深一点的 */
+      --bg: #F4ECD9; --card: #FFFDF7; --ink: #232F3E; --ink-2: #3C4859; --muted: #5B6878;
+      --line: #E6DCC4; --line-2: #DACDB0; --divider: #EFE8D8;
+      --accent: #227F8A; --accent-rgb: 34, 127, 138; --accent-dark: #17616A; --accent-soft: #D8ECEC;
+      --gold: #C96B4D; --gold-soft: #F5DDD2; --gold-ink: #93462D; --danger: #A8452A;
+      --seg: #E7D7B3; --soft: #EEE5CF; --soft-ink: #526174; --ok-bg: #DFEEDF; --ok: #2E6B3C; --dot: #C9BC9C;
+      --shadow: 35, 47, 62; --logo-ink: #E7D7B3; --add-bg: #526174;
+      --map-bg: #EAE6DA; --map-filter: saturate(.5);
+    }
+    [data-theme="qingjin"] {   /* 青金月白：青金蓝 / 月白 / 雾金 / 云灰 */
+      --bg: #F3F0E7; --card: #FFFFFF; --ink: #1B2640; --ink-2: #33405E; --muted: #616B82;
+      --line: #E2E1DA; --line-2: #D3D7DF; --divider: #EEEDE8;
+      --accent: #2C4F8E; --accent-rgb: 44, 79, 142; --accent-dark: #1F3A6C; --accent-soft: #E1E7F2;
+      --gold: #D1A156; --gold-soft: #F4E7CF; --gold-ink: #74521C; --danger: #A8402E;
+      --seg: #E5E6E3; --soft: #ECEBE4; --soft-ink: #4C5670; --ok-bg: #DFEEE5; --ok: #1E6A43; --dot: #B5BBC8;
+      --shadow: 27, 38, 64; --logo-ink: #E2BE7E;
+      --map-bg: #E6E8EC; --map-filter: saturate(.45) brightness(1.03);
     }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
@@ -49,7 +90,7 @@
       color: var(--ink-2); font-size: 15px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
     .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
     .btn.ghost { background: transparent; border-color: transparent; }
-    .btn.danger { color: var(--accent-dark); }
+    .btn.danger { color: var(--danger); }
     .btn-pill { height: 40px; padding: 0 12px; border-radius: 20px; border: 1px solid var(--line-2); background: var(--card);
       color: var(--ink-2); font-size: 13px; display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .btn-pill[aria-pressed="true"] { background: var(--soft); }
@@ -57,9 +98,9 @@
       align-items: center; justify-content: center; flex-shrink: 0; }
     .round-btn { width: 44px; height: 44px; border-radius: 22px; border: 1px solid var(--line-2); background: var(--card);
       color: var(--ink-2); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .add-btn { width: 44px; height: 44px; border-radius: 22px; background: var(--ink); color: var(--bg);
+    .add-btn { width: 44px; height: 44px; border-radius: 22px; background: var(--add-bg); color: var(--bg);
       display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .logo-tile { width: 44px; height: 44px; border-radius: 14px; background: var(--accent); color: #fff;
+    .logo-tile { width: 44px; height: 44px; border-radius: 14px; background: var(--accent); color: var(--logo-ink);
       display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 
     /* ── 页面 ── */
@@ -80,7 +121,7 @@
       animation: spin .8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
-    .error { color: var(--accent-dark); font-size: 13px; }
+    .error { color: var(--danger); font-size: 13px; }
     .error:empty { display: none; }
 
     /* ── 顶栏 ── */
@@ -92,7 +133,7 @@
     .mode-toggle { display: flex; gap: 2px; padding: 3px; border-radius: 22px; background: var(--seg); }
     .mode-toggle button { width: 40px; height: 38px; border-radius: 19px; color: var(--ink-2);
       display: inline-flex; align-items: center; justify-content: center; }
-    .mode-toggle button[aria-pressed="true"] { background: var(--card); color: var(--accent); box-shadow: 0 1px 3px rgba(80, 30, 10, .14); }
+    .mode-toggle button[aria-pressed="true"] { background: var(--card); color: var(--accent); box-shadow: 0 1px 3px rgba(var(--shadow), .14); }
 
     /* ── 今天 ── */
     .card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; }
@@ -100,10 +141,10 @@
     .person { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; }
     .person + .person { border-top: 1px solid var(--divider); }
     /* 头像上写名字（Rex / Tian），字数不定，所以字号小一点 */
-    .avatar { width: 40px; height: 40px; border-radius: 20px; background: var(--accent-soft); color: var(--accent-dark);
+    .avatar { width: 40px; height: 40px; border-radius: 20px; background: var(--avatar-1-bg); color: var(--avatar-1-ink);
       font-weight: 700; font-size: 12px; letter-spacing: -.2px; display: flex; align-items: center; justify-content: center;
       flex-shrink: 0; overflow: hidden; white-space: nowrap; }
-    .avatar.second { background: var(--ta-bg); color: var(--ta-ink); }
+    .avatar.second { background: var(--gold-soft); color: var(--gold-ink); }
     .picks { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     .pick + .pick { border-top: 1px dashed var(--line); margin-top: 10px; padding-top: 10px; }
     .pick-row { display: flex; align-items: center; gap: 8px; min-height: 40px; }
@@ -131,24 +172,24 @@
     /* ── 地图 ── */
     #map-wrap { display: flex; flex-direction: column; gap: 8px; }
     .map-hint { font-size: 12px; color: var(--muted); text-align: center; }
-    #map { height: clamp(320px, 62vh, 560px); border-radius: 22px; border: 1px solid var(--line); background: #F6E8DA; z-index: 0; overflow: hidden; }
-    #map .leaflet-tile-pane { filter: saturate(.7) sepia(.15); }   /* 让地图颜色贴近暖色调 */
+    #map { height: clamp(320px, 62vh, 560px); border-radius: 22px; border: 1px solid var(--line); background: var(--map-bg); z-index: 0; overflow: hidden; }
+    #map .leaflet-tile-pane { filter: var(--map-filter); }
     #map .leaflet-control-attribution { font-size: 10px; color: var(--muted); background: rgba(255,255,255,.85);
       border-radius: 6px; padding: 1px 6px; margin: 0 8px 6px 0; }
     .pin-wrap { background: transparent; border: 0; }
     .pin { transform: translate(-50%, -100%); white-space: nowrap; display: inline-flex; align-items: center; gap: 5px;
-      height: 30px; padding: 0 10px 0 8px; border-radius: 15px; border: 1px solid #EBD3C4; background: var(--card);
-      color: var(--ink); font-size: 12px; font-weight: 500; box-shadow: 0 3px 10px rgba(80, 30, 10, .12); font-family: inherit; }
-    .pin-dot { width: 8px; height: 8px; border-radius: 4px; background: var(--accent); }
+      height: 30px; padding: 0 10px 0 8px; border-radius: 15px; border: 1px solid var(--line-2); background: var(--card);
+      color: var(--ink); font-size: 12px; font-weight: 500; box-shadow: 0 3px 10px rgba(var(--shadow), .12); font-family: inherit; }
+    .pin-dot { width: 8px; height: 8px; border-radius: 4px; background: var(--gold); }
     .pin.active { height: 34px; border-radius: 17px; border: 0; background: var(--accent); color: #fff; font-size: 13px;
-      font-weight: 700; gap: 6px; padding: 0 12px 0 8px; box-shadow: 0 6px 16px rgba(210, 54, 31, .32); }
+      font-weight: 700; gap: 6px; padding: 0 12px 0 8px; box-shadow: 0 6px 16px rgba(var(--accent-rgb), .32); }
 
     /* ── 地点切换 ── */
     .seg { display: flex; gap: 4px; background: var(--seg); border-radius: 16px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
     .seg::-webkit-scrollbar { display: none; }
     .seg-btn { flex: 1 0 auto; min-width: 64px; height: 40px; border-radius: 12px; color: var(--ink-2); font-size: 13px;
       font-weight: 500; padding: 0 10px; white-space: nowrap; }
-    .seg-btn[aria-pressed="true"] { background: var(--card); color: var(--ink); font-weight: 700; box-shadow: 0 1px 3px rgba(80, 30, 10, .14); }
+    .seg-btn[aria-pressed="true"] { background: var(--card); color: var(--ink); font-weight: 700; box-shadow: 0 1px 3px rgba(var(--shadow), .14); }
 
     /* ── 食物列表 ── */
     #foods-panel { display: flex; flex-direction: column; gap: 12px; }
@@ -204,7 +245,7 @@
     .food-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 4px; }
     .last-pill { height: 26px; border-radius: 13px; background: var(--soft); color: var(--soft-ink); font-size: 12px;
       padding: 0 10px; display: inline-flex; align-items: center; gap: 5px; min-width: 0; white-space: nowrap; overflow: hidden; }
-    .last-pill.long { background: var(--accent-soft); color: var(--accent-dark); font-weight: 500; }
+    .last-pill.long { background: var(--gold-soft); color: var(--gold-ink); font-weight: 500; }
     .btn-pick { height: 40px; border-radius: 20px; background: var(--accent); color: #fff; font-size: 14px; font-weight: 700;
       padding: 0 18px; flex-shrink: 0; }
     .btn-pick:active { background: var(--accent-dark); }
@@ -214,8 +255,8 @@
 
     /* ── 弹窗 ── */
     dialog { border: 0; border-radius: 22px; padding: 0; width: min(92vw, 440px); color: var(--ink); background: var(--card);
-      box-shadow: 0 16px 48px rgba(43, 26, 20, .28); }
-    dialog::backdrop { background: rgba(43, 26, 20, .4); }
+      box-shadow: 0 16px 48px rgba(var(--shadow), .28); }
+    dialog::backdrop { background: rgba(var(--shadow), .4); }
     .form { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
     .form h3 { font-size: 20px; font-weight: 700; margin-bottom: 2px; }
     .form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); font-weight: 500; }
@@ -229,6 +270,17 @@
     .field-hint { font-size: 12px; color: var(--muted); font-weight: 400; }
     .dialog-btns { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
     .spacer { flex: 1; }
+
+    /* ── 配色弹窗 ── */
+    .theme-list { display: flex; flex-direction: column; gap: 8px; }
+    .theme-opt { min-height: 56px; padding: 0 14px; border-radius: 16px; border: 1px solid var(--line-2); background: var(--card);
+      display: flex; align-items: center; gap: 14px; text-align: left; }
+    .theme-opt[aria-pressed="true"] { border: 2px solid var(--accent); padding: 0 13px; }
+    .theme-swatches { display: flex; padding-left: 6px; }
+    .theme-swatches span { width: 24px; height: 24px; border-radius: 12px; margin-left: -6px; box-shadow: 0 0 0 2px var(--card); }
+    .theme-name { flex: 1; font-size: 15px; font-weight: 700; color: var(--ink); }
+    .theme-check { color: var(--accent); display: inline-flex; visibility: hidden; }
+    .theme-opt[aria-pressed="true"] .theme-check { visibility: visible; }
 
     /* ── 底部弹窗（地图模式） ── */
     dialog.sheet { inset: auto 0 0 0; margin: 0 auto; width: 100%; max-width: 640px; max-height: 85vh; max-height: 85dvh;
@@ -247,7 +299,7 @@
     /* ── toast ── */
     .toast { position: fixed; inset: auto; margin: 0; border: 0; left: 50%; top: calc(14px + env(safe-area-inset-top)); transform: translateX(-50%);
       background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 22px; font-size: 14px; z-index: 2000;
-      box-shadow: 0 8px 24px rgba(43, 26, 20, .25); max-width: 90vw; }
+      box-shadow: 0 8px 24px rgba(var(--shadow), .25); max-width: 90vw; }
   </style>
 </head>
 <body>
@@ -292,7 +344,7 @@
           <button data-mode="tabs" aria-pressed="true" aria-label="列表" title="列表" data-icon="list"></button>
           <button data-mode="map" aria-pressed="false" aria-label="地图" title="地图" data-icon="map"></button>
         </div>
-        <button id="btn-logout" class="round-btn" aria-label="退出登录" data-icon="logout"></button>
+        <button id="btn-theme" class="round-btn" aria-label="配色和退出登录" title="配色" data-icon="palette"></button>
       </div>
     </header>
 
@@ -365,6 +417,20 @@
         <button type="submit" class="btn primary" autofocus>就吃这个</button>   <!-- 焦点放按钮上，不自动弹键盘：大多数时候不写备注 -->
       </div>
     </form>
+  </dialog>
+
+  <!-- 配色：选了马上生效，只存在这台设备上。退出登录也放这里（顶栏放不下第三个按钮） -->
+  <dialog id="theme-dialog" aria-labelledby="theme-title">
+    <div class="form">
+      <h3 id="theme-title">配色</h3>
+      <div id="theme-list" class="theme-list" role="group" aria-label="配色"></div>
+      <p class="field-hint">只改这台手机，对方那边不变</p>
+      <div class="dialog-btns">
+        <button type="button" id="btn-logout" class="btn ghost danger">退出登录</button>
+        <span class="spacer"></span>
+        <button type="button" id="btn-theme-close" class="btn primary">好了</button>
+      </div>
+    </div>
   </dialog>
 
   <div id="toast" class="toast" popover="manual" hidden></div>

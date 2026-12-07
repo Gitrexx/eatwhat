@@ -18,7 +18,7 @@ export const HISTORY_DAYS = 60;
 
 // 两个人的称呼，显示在头像上。按 Firebase Auth 的 UID 对应（控制台 → Authentication → Users 的 User UID 列）。
 // UID 不是秘密（安全靠 firestore.rules），可以 push。没填或者对不上时，头像显示「你」/「TA」。
-// 第一个人用红色头像，第二个人用黄色头像。
+// 第一个人的头像用主色，第二个人用点缀色（随配色变）。
 export const MEMBERS = [
   { uid: "tCZbnITEqjUkhTXNBko935YQHIT2", name: "Rex" },
   { uid: "KkvWRAWosoUKmSTqI2SKYREBWis1", name: "Tian" },
