@@ -10,6 +10,7 @@ import { openFoodDialog, initFoodDialog } from "./js/dialog.js";
 import { openPickDialog, initPickDialog } from "./js/pickdialog.js";
 import { loadCollapsed, toggleCollapsed } from "./js/collapse.js";
 import { loadViewMode, applyViewMode, setViewMode, openPlaceSheet, initPlaceSheet } from "./js/layout.js";
+import { loadTheme, openThemeDialog, closeThemeDialog, initThemeDialog } from "./js/theme.js";
 
 // ───────────────────────── views ─────────────────────────
 function showView(name) {
@@ -87,7 +88,8 @@ $("#btn-login").addEventListener("click", async () => {
   }
 });
 $("#btn-login-cancel").addEventListener("click", () => { loginAttempt++; showView("login"); });
-$("#btn-logout").addEventListener("click", logout);
+$("#btn-theme").addEventListener("click", openThemeDialog);
+$("#btn-logout").addEventListener("click", () => { closeThemeDialog(); logout(); });
 $("#btn-logout-denied").addEventListener("click", logout);
 
 // 页面开着跨过午夜，或者手机从后台切回来，都重新算"今天"
@@ -176,9 +178,11 @@ $("#today").addEventListener("click", async (e) => {
 $("#btn-inactive").addEventListener("click", () => { state.showInactive = !state.showInactive; renderFoods(); });
 $("#btn-add").addEventListener("click", () => openFoodDialog(null));
 
+loadTheme();
 loadViewMode();
 loadCollapsed();
 renderStaticIcons();
 initFoodDialog();
 initPickDialog();
 initPlaceSheet();
+initThemeDialog();

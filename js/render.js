@@ -5,7 +5,7 @@ import { $, esc, shiftDate, daysBetween, fmtPrice, safeUrl } from "./utils.js";
 import { icon } from "./icons.js";
 import { isCollapsed } from "./collapse.js";
 
-// 超过这么多天没吃（或者从没吃过）的，"多久没吃"标签用红色突出
+// 超过这么多天没吃（或者从没吃过）的，"多久没吃"标签用点缀色突出
 const LONG_DAYS = 7;
 
 // 页面里写死的图标占位：<div data-icon="bowl" data-size="34">

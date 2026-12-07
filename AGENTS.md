@@ -47,9 +47,10 @@ js/layout.js      两种查看方式（列表 / 地图）切换，和地图模�
 js/dialog.js      添加 / 编辑食物弹窗和表单校验
 js/pickdialog.js  点「吃这个」后的确认弹窗（可选填备注 decisions.note）
 js/collapse.js    店分组的收起 / 展开状态（localStorage，每台设备自己的，不进数据库）
+js/theme.js       配色切换弹窗（四套，localStorage，每台设备自己的）；「退出登录」也在这个弹窗里
 js/utils.js       小工具：$、esc、日期、价格格式、toast
 js/icons.js       线条 SVG 图标（icon.xxx()），界面里不用 emoji 当图标
-icon-180.png      添加到主屏幕的图标；favicon 是 index.html 里的内联 SVG，两者都和 icons.js 的 bowl 一致
+icon-180.png      添加到主屏幕的图标（默认配色）；favicon 由 theme.js 跟着配色生成，两者都和 icons.js 的 bowl 一致
 firestore.rules   安全规则，要手动贴到 Firebase 控制台发布
 README.md         项目介绍（给人看的，不写怎么搭建）
 docs/GUIDE.md     开发与部署指南
@@ -64,6 +65,7 @@ docs/GUIDE.md     开发与部署指南
 - 事件用委托（在容器上监听，用 `data-*` 属性找目标），因为列表会被整块重画
 - 新功能按职责新建 `js/xxx.js`，在 `app.js` 里接上；不要把逻辑塞回 `app.js`
 - 注释用中文，写"为什么"而不是"做了什么"
+- **颜色只用 CSS 变量**（`var(--accent)` 等），不要在样式里写死颜色，否则切换配色时那一块不会跟着变。新加的颜色先在 `:root` 定义，再看每个 `[data-theme]` 要不要覆盖
 
 ## 数据规则（改字段前必读）
 

@@ -21,5 +21,6 @@ export const icon = {
   external: (s = 15) => svg(s, 2, '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>'),
   chevron: (s = 18) => svg(s, 2, '<path d="m6 9 6 6 6-6"/>'),
   close: (s = 20) => svg(s, 2, '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
+  palette: (s = 20) => svg(s, 1.75, '<path d="M12 22a10 10 0 1 1 10-10c0 2.8-2.2 4.5-4.5 4.5H15a2 2 0 0 0-1.5 3.3c.4.5.5 1 .3 1.5-.3.5-.9.7-1.8.7Z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="6.8" r="1.2"/><circle cx="15.5" cy="7.5" r="1.2"/>'),
   lock: (s = 24) => svg(s, 1.75, '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
 };
